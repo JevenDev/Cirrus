@@ -36,6 +36,7 @@ public final class CirrusConfigScreen {
                 .category(auroraCategory())
                 .category(endCategory())
                 .category(dimensionsCategory())
+                .category(stylizedSkyCategory())
                 .category(compatibilityCategory())
                 .save(CirrusConfig.SPEC::save)
                 .build()
@@ -779,6 +780,28 @@ public final class CirrusConfigScreen {
             category.group(group.build());
         }
         return category.build();
+    }
+
+    private static ConfigCategory stylizedSkyCategory() {
+        var category = ConfigCategory.createBuilder()
+                .name(text("cirrus.config.category.stylizedSky"))
+                .tooltip(text("cirrus.config.category.stylizedSky.description"))
+                .option(booleanOption("cirrus.config.sky.stylized.enabled", CirrusConfig.STYLIZED_SKY_ENABLED));
+        addStylizedPhase(category, "morning", CirrusConfig.STYLIZED_MORNING);
+        addStylizedPhase(category, "day", CirrusConfig.STYLIZED_DAY);
+        addStylizedPhase(category, "evening", CirrusConfig.STYLIZED_EVENING);
+        addStylizedPhase(category, "night", CirrusConfig.STYLIZED_NIGHT);
+        return category.build();
+    }
+
+    private static void addStylizedPhase(
+            ConfigCategory.Builder category, String phase, CirrusConfig.StylizedPhase settings
+    ) {
+        String key = "cirrus.config.sky.stylized." + phase;
+        category.option(integerOption(key + ".startTick", settings.startTick(), settings.timeRange(),
+                        value -> Component.translatable("cirrus.config.sky.stylized.ticks", value)))
+                .option(colorOption(key + ".horizon", settings.horizonColor()))
+                .option(colorOption(key + ".zenith", settings.zenithColor()));
     }
 
     private static ConfigCategory compatibilityCategory() {

@@ -132,7 +132,7 @@ public abstract class FogRendererMixin {
             float strength
     ) {
         Vec3 vanillaSkyColor = level.getSkyColor(camera.getPosition(), partialTick);
-        float gradientAlpha = Mth.clamp(gradientVisibility * 0.38F, 0.0F, 1.0F);
+        float gradientAlpha = CirrusConfig.STYLIZED_SKY_ENABLED.get() ? gradientVisibility : gradientVisibility * 0.38F;
         float vanillaRed = (float)vanillaSkyColor.x;
         float vanillaGreen = (float)vanillaSkyColor.y;
         float vanillaBlue = (float)vanillaSkyColor.z;

@@ -1,22 +1,14 @@
 package com.jvn.cirrus.client;
 
 import com.jvn.cirrus.config.CirrusConfig;
+import com.jvn.cirrus.config.CirrusConfigSpec;
 import com.jvn.cirrus.client.util.CirrusEasing;
 import com.jvn.cirrus.client.util.CirrusColors;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.util.Mth;
 
-/**
- * Samples the configurable sky palette at the visual world time. The fixed
- * phase boundaries follow Minecraft's daylight cycle, while the configured
- * transition duration controls how softly neighboring palettes cross-fade.
- */
 public final class CirrusSkyPalette {
-    private static final float DAY_TICKS = 24000.0F;
-    private static final float DAY_START = 2000.0F;
-    private static final float EVENING_START = 11500.0F;
-    private static final float NIGHT_START = 14000.0F;
-    private static final float MORNING_START = 23000.0F;
+    private static final int DAY_TICKS = 24000;
 
     private CirrusSkyPalette() {
     }
@@ -31,97 +23,37 @@ public final class CirrusSkyPalette {
             dayTick += DAY_TICKS;
         }
 
-        float duration = CirrusConfig.SKY_GRADIENT_TRANSITION_TICKS.get().floatValue();
-        if (duration <= 0.0F) {
-            return phaseAt(dayTick);
+        boolean stylized = CirrusConfig.STYLIZED_SKY_ENABLED.get();
+        Phase current = Phase.MORNING;
+        for (Phase phase : Phase.BY_START_TIME) {
+            if (dayTick < phase.start(stylized)) {
+                break;
+            }
+            current = phase;
         }
 
-        float halfDuration = duration * 0.5F;
-        float wrappedMorningTick = dayTick;
-        float wrappedMorningEnd = MORNING_START + halfDuration - DAY_TICKS;
-        if (wrappedMorningTick < wrappedMorningEnd) {
-            wrappedMorningTick += DAY_TICKS;
-        }
-        if (isWithin(wrappedMorningTick, MORNING_START, halfDuration)) {
-            return blend(
-                    samplePhase(Phase.NIGHT),
-                    samplePhase(Phase.MORNING),
-                    transitionAmount(wrappedMorningTick, MORNING_START, halfDuration)
-            );
-        }
-        if (isWithin(dayTick, DAY_START, halfDuration)) {
-            return blend(
-                    samplePhase(Phase.MORNING),
-                    samplePhase(Phase.DAY),
-                    transitionAmount(dayTick, DAY_START, halfDuration)
-            );
-        }
-        if (isWithin(dayTick, EVENING_START, halfDuration)) {
-            return blend(
-                    samplePhase(Phase.DAY),
-                    samplePhase(Phase.EVENING),
-                    transitionAmount(dayTick, EVENING_START, halfDuration)
-            );
-        }
-        if (isWithin(dayTick, NIGHT_START, halfDuration)) {
-            return blend(
-                    samplePhase(Phase.EVENING),
-                    samplePhase(Phase.NIGHT),
-                    transitionAmount(dayTick, NIGHT_START, halfDuration)
-            );
+        Phase next = current.next();
+        int span = current.ticksUntil(next, stylized);
+        float elapsed = dayTick - current.start(stylized);
+        if (elapsed < 0.0F) {
+            elapsed += DAY_TICKS;
         }
 
-        if (dayTick < DAY_START - halfDuration) {
-            return samplePhase(Phase.MORNING);
+        // keep short phases from fading in and out at the same fucking time
+        float duration = Math.min(CirrusConfig.SKY_GRADIENT_TRANSITION_TICKS.get().floatValue(), span);
+        Phase previous = current.previous();
+        float fadeIn = 0.5F * Math.min(duration, previous.ticksUntil(current, stylized));
+        if (elapsed < fadeIn) {
+            float amount = CirrusEasing.smoothstep(0.5F + 0.5F * elapsed / fadeIn);
+            return blend(previous.sample(stylized), current.sample(stylized), amount);
         }
-        if (dayTick < EVENING_START - halfDuration) {
-            return samplePhase(Phase.DAY);
+        float fadeOut = 0.5F * Math.min(duration, next.ticksUntil(next.next(), stylized));
+        float remaining = span - elapsed;
+        if (remaining < fadeOut) {
+            float amount = CirrusEasing.smoothstep(0.5F - 0.5F * remaining / fadeOut);
+            return blend(current.sample(stylized), next.sample(stylized), amount);
         }
-        if (dayTick < NIGHT_START - halfDuration) {
-            return samplePhase(Phase.EVENING);
-        }
-        if (dayTick < MORNING_START - halfDuration) {
-            return samplePhase(Phase.NIGHT);
-        }
-        return samplePhase(Phase.MORNING);
-    }
-
-    private static Sample phaseAt(float dayTick) {
-        if (dayTick < DAY_START || dayTick >= MORNING_START) {
-            return samplePhase(Phase.MORNING);
-        }
-        if (dayTick < EVENING_START) {
-            return samplePhase(Phase.DAY);
-        }
-        if (dayTick < NIGHT_START) {
-            return samplePhase(Phase.EVENING);
-        }
-        return samplePhase(Phase.NIGHT);
-    }
-
-    private static Sample samplePhase(Phase phase) {
-        return switch (phase) {
-            case MORNING -> fromColors(
-                    CirrusConfig.MORNING_HORIZON_COLOR.get(),
-                    CirrusConfig.MORNING_ZENITH_COLOR.get(),
-                    CirrusConfig.MORNING_GRADIENT_STRENGTH.get().floatValue()
-            );
-            case DAY -> fromColors(
-                    CirrusConfig.DAY_HORIZON_COLOR.get(),
-                    CirrusConfig.DAY_ZENITH_COLOR.get(),
-                    CirrusConfig.DAY_GRADIENT_STRENGTH.get().floatValue()
-            );
-            case EVENING -> fromColors(
-                    CirrusConfig.EVENING_HORIZON_COLOR.get(),
-                    CirrusConfig.EVENING_ZENITH_COLOR.get(),
-                    CirrusConfig.EVENING_GRADIENT_STRENGTH.get().floatValue()
-            );
-            case NIGHT -> fromColors(
-                    CirrusConfig.NIGHT_HORIZON_COLOR.get(),
-                    CirrusConfig.NIGHT_ZENITH_COLOR.get(),
-                    CirrusConfig.NIGHT_GRADIENT_STRENGTH.get().floatValue()
-            );
-        };
+        return current.sample(stylized);
     }
 
     private static Sample fromColors(int horizon, int zenith, float strength) {
@@ -148,20 +80,55 @@ public final class CirrusSkyPalette {
         );
     }
 
-    private static boolean isWithin(float tick, float center, float halfDuration) {
-        return tick >= center - halfDuration && tick <= center + halfDuration;
-    }
-
-    private static float transitionAmount(float tick, float center, float halfDuration) {
-        float linear = (tick - (center - halfDuration)) / (halfDuration * 2.0F);
-        return CirrusEasing.smoothstep(linear);
-    }
-
     private enum Phase {
-        MORNING,
-        DAY,
-        EVENING,
-        NIGHT
+        DAY(2000, CirrusConfig.DAY_HORIZON_COLOR, CirrusConfig.DAY_ZENITH_COLOR,
+                CirrusConfig.DAY_GRADIENT_STRENGTH, CirrusConfig.STYLIZED_DAY),
+        EVENING(11500, CirrusConfig.EVENING_HORIZON_COLOR, CirrusConfig.EVENING_ZENITH_COLOR,
+                CirrusConfig.EVENING_GRADIENT_STRENGTH, CirrusConfig.STYLIZED_EVENING),
+        NIGHT(14000, CirrusConfig.NIGHT_HORIZON_COLOR, CirrusConfig.NIGHT_ZENITH_COLOR,
+                CirrusConfig.NIGHT_GRADIENT_STRENGTH, CirrusConfig.STYLIZED_NIGHT),
+        MORNING(23000, CirrusConfig.MORNING_HORIZON_COLOR, CirrusConfig.MORNING_ZENITH_COLOR,
+                CirrusConfig.MORNING_GRADIENT_STRENGTH, CirrusConfig.STYLIZED_MORNING);
+
+        private static final Phase[] BY_START_TIME = values();
+        private final int regularStartTick;
+        private final CirrusConfigSpec.IntValue horizon;
+        private final CirrusConfigSpec.IntValue zenith;
+        private final CirrusConfigSpec.DoubleValue strength;
+        private final CirrusConfig.StylizedPhase palette;
+
+        Phase(int regularStartTick, CirrusConfigSpec.IntValue horizon, CirrusConfigSpec.IntValue zenith,
+              CirrusConfigSpec.DoubleValue strength, CirrusConfig.StylizedPhase palette) {
+            this.regularStartTick = regularStartTick;
+            this.horizon = horizon;
+            this.zenith = zenith;
+            this.strength = strength;
+            this.palette = palette;
+        }
+
+        int start(boolean stylized) {
+            return stylized ? palette.startTick().get() : regularStartTick;
+        }
+
+        int ticksUntil(Phase other, boolean stylized) {
+            return Math.floorMod(other.start(stylized) - start(stylized), DAY_TICKS);
+        }
+
+        Phase next() {
+            return BY_START_TIME[(ordinal() + 1) % BY_START_TIME.length];
+        }
+
+        Phase previous() {
+            return BY_START_TIME[Math.floorMod(ordinal() - 1, BY_START_TIME.length)];
+        }
+
+        Sample sample(boolean stylized) {
+            return fromColors(
+                    (stylized ? palette.horizonColor() : horizon).get(),
+                    (stylized ? palette.zenithColor() : zenith).get(),
+                    strength.get().floatValue()
+            );
+        }
     }
 
     public record Sample(

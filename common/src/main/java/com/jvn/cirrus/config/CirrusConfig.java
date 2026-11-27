@@ -161,6 +161,11 @@ public final class CirrusConfig {
     public static final CirrusConfigSpec.IntValue NIGHT_HORIZON_COLOR;
     public static final CirrusConfigSpec.IntValue NIGHT_ZENITH_COLOR;
     public static final CirrusConfigSpec.DoubleValue NIGHT_GRADIENT_STRENGTH;
+    public static final CirrusConfigSpec.BooleanValue STYLIZED_SKY_ENABLED;
+    public static final StylizedPhase STYLIZED_MORNING;
+    public static final StylizedPhase STYLIZED_DAY;
+    public static final StylizedPhase STYLIZED_EVENING;
+    public static final StylizedPhase STYLIZED_NIGHT;
     public static final CirrusConfigSpec.BooleanValue MILKY_WAY_ENABLED;
     public static final CirrusConfigSpec.BooleanValue MILKY_WAY_PIXELATION_ENABLED;
     public static final CirrusConfigSpec.IntValue MILKY_WAY_PIXELATION_RESOLUTION;
@@ -529,6 +534,21 @@ public final class CirrusConfig {
         NIGHT_GRADIENT_STRENGTH = NIGHT_GRADIENT_STRENGTH_SETTING.define(
                 builder, "nightGradientStrength", "Strength of the night gradient."
         );
+        builder.push("stylizedSky");
+        STYLIZED_SKY_ENABLED = builder.define("enabled", false);
+        STYLIZED_MORNING = StylizedPhase.define(
+                builder, "morning", new IntSetting(22600, 20000, 23900, 100), 0xF99194, 0x61334A
+        );
+        STYLIZED_DAY = StylizedPhase.define(
+                builder, "day", new IntSetting(2000, 0, 9900, 100), 0xF0BBEC, 0x9E78B3
+        );
+        STYLIZED_EVENING = StylizedPhase.define(
+                builder, "evening", new IntSetting(11500, 10000, 13900, 100), 0xFC8C87, 0x542E42
+        );
+        STYLIZED_NIGHT = StylizedPhase.define(
+                builder, "night", new IntSetting(14000, 14000, 19900, 100), 0x543260, 0x23192C
+        );
+        builder.pop();
         MILKY_WAY_ENABLED = builder
                 .comment("Render a shader-driven Milky Way behind clouds and northern lights.")
                 .define("milkyWayEnabled", true);
@@ -698,6 +718,24 @@ public final class CirrusConfig {
             String comment
     ) {
         return builder.comment(comment).defineInRange(name, defaultValue, 0x000000, 0xFFFFFF);
+    }
+
+    public record StylizedPhase(
+            IntSetting timeRange, CirrusConfigSpec.IntValue startTick,
+            CirrusConfigSpec.IntValue horizonColor, CirrusConfigSpec.IntValue zenithColor
+    ) {
+        private static StylizedPhase define(
+                CirrusConfigSpec.Builder builder, String name, IntSetting range, int horizon, int zenith
+        ) {
+            builder.push(name);
+            StylizedPhase phase = new StylizedPhase(
+                    range, range.define(builder, "startTick", "Midpoint of the transition into this phase."),
+                    defineColor(builder, "horizonColor", horizon, "RGB color at the horizon."),
+                    defineColor(builder, "zenithColor", zenith, "RGB color overhead.")
+            );
+            builder.pop();
+            return phase;
+        }
     }
 
     public record IntSetting(int defaultValue, int minimum, int maximum, int step) {

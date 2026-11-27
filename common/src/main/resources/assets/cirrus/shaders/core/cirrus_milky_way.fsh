@@ -7,6 +7,7 @@ uniform float CirrusMilkyWayPixelation;
 uniform float CirrusMilkyWayPixelationResolution;
 uniform float CirrusSkyGradientIntensity;
 uniform float CirrusSkyGradientHeight;
+uniform float CirrusStylizedSky;
 uniform vec3 CirrusSkyHorizonColor;
 uniform vec3 CirrusSkyZenithColor;
 uniform mat4 CirrusWorldToMilkyWay;
@@ -67,18 +68,18 @@ vec2 milkyWayTextureCoordinate(vec3 direction) {
 
 void main() {
     vec3 viewDirection = normalize(worldDirection);
+    float elevation = clamp(viewDirection.y, 0.0, 1.0);
+    vec3 skyGradientColor = mix(
+        CirrusSkyHorizonColor,
+        CirrusSkyZenithColor,
+        smoothstep(0.015, max(CirrusSkyGradientHeight, 0.02), elevation)
+    );
+    float horizonColorBoost = 1.0 - smoothstep(0.02, 0.32, elevation);
+    float skyDomeFade = smoothstep(-0.18, mix(0.02, 0.0, CirrusStylizedSky), viewDirection.y);
+    float coverage = mix(0.22, 0.38, horizonColorBoost);
+    float skyGradientAlpha = CirrusSkyGradientIntensity * mix(coverage, 1.0, CirrusStylizedSky) * skyDomeFade;
+
     if (CirrusMilkyWayIntensity < 0.001) {
-        float elevation = clamp(viewDirection.y, 0.0, 1.0);
-        vec3 skyGradientColor = mix(
-            CirrusSkyHorizonColor,
-            CirrusSkyZenithColor,
-            smoothstep(0.015, max(CirrusSkyGradientHeight, 0.02), elevation)
-        );
-        float horizonColorBoost = 1.0 - smoothstep(0.02, 0.32, elevation);
-        float skyDomeFade = smoothstep(-0.18, 0.02, viewDirection.y);
-        float skyGradientAlpha = CirrusSkyGradientIntensity
-                * mix(0.22, 0.38, horizonColorBoost)
-                * skyDomeFade;
         if (skyGradientAlpha < 0.001) {
             discard;
         }
@@ -109,20 +110,6 @@ void main() {
         0.0,
         0.64
     );
-
-    // Blend the two configured palette stops by elevation. Java cross-fades
-    // both colors and their strength between the four time-of-day phases.
-    float elevation = clamp(viewDirection.y, 0.0, 1.0);
-    vec3 skyGradientColor = mix(
-        CirrusSkyHorizonColor,
-        CirrusSkyZenithColor,
-        smoothstep(0.015, max(CirrusSkyGradientHeight, 0.02), elevation)
-    );
-    float horizonColorBoost = 1.0 - smoothstep(0.02, 0.32, elevation);
-    float skyDomeFade = smoothstep(-0.18, 0.02, viewDirection.y);
-    float skyGradientAlpha = CirrusSkyGradientIntensity
-            * mix(0.22, 0.38, horizonColorBoost)
-            * skyDomeFade;
 
     // Composite the Milky Way over the configured gradient, then let Minecraft
     // blend the combined layer over its vanilla sky.

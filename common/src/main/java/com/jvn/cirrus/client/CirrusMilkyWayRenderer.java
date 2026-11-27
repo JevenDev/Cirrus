@@ -72,6 +72,7 @@ public final class CirrusMilkyWayRenderer implements AutoCloseable {
                 CirrusConfig.MILKY_WAY_PIXELATION_RESOLUTION.get().floatValue()
         );
         CirrusShaderUniforms.setUniform(shader, "CirrusSkyGradientIntensity", skyGradientIntensity);
+        CirrusShaderUniforms.setUniform(shader, "CirrusStylizedSky", CirrusConfig.STYLIZED_SKY_ENABLED.get());
         CirrusShaderUniforms.setUniform(
                 shader, "CirrusSkyGradientHeight", CirrusConfig.SKY_GRADIENT_HEIGHT.get().floatValue()
         );
