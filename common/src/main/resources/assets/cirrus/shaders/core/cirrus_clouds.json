@@ -16,6 +16,7 @@
     { "name": "CirrusTimeOpacity", "type": "float", "count": 1, "values": [ 1.0 ] },
     { "name": "CirrusEnabled", "type": "float", "count": 1, "values": [ 0.0 ] },
     { "name": "CirrusLightDirection", "type": "float", "count": 2, "values": [ 0.0, 0.0 ] },
+    { "name": "CirrusTimeTintEnabled", "type": "float", "count": 1, "values": [ 0.0 ] },
     { "name": "CirrusSunWeight", "type": "float", "count": 1, "values": [ 1.0 ] },
     { "name": "CirrusLightViewDirection", "type": "float", "count": 3, "values": [ 0.0, 1.0, 0.0 ] },
     { "name": "CirrusMoonViewDirection", "type": "float", "count": 3, "values": [ 0.0, -1.0, 0.0 ] },

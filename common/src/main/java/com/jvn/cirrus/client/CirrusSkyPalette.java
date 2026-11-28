@@ -18,6 +18,26 @@ public final class CirrusSkyPalette {
     }
 
     static Sample sample(double visualTime) {
+        return sample(visualTime, false);
+    }
+
+    public static float[] twilightGlow(ClientLevel level, float partialTick, float[] vanilla) {
+        Sample palette = sample(CirrusTimeTransition.visualDayTime(level, partialTick), true);
+        float strength = palette.visibility(level, partialTick);
+        if (strength <= 0.0F) {
+            return vanilla;
+        }
+
+        float highlight = 0.18F * Math.max(palette.horizonRed, Math.max(palette.horizonGreen, palette.horizonBlue));
+        return new float[] {
+                Mth.lerp(strength, vanilla[0], Mth.lerp(highlight, palette.horizonRed, 1.0F)),
+                Mth.lerp(strength, vanilla[1], Mth.lerp(highlight, palette.horizonGreen, 1.0F)),
+                Mth.lerp(strength, vanilla[2], Mth.lerp(highlight, palette.horizonBlue, 1.0F)),
+                vanilla[3]
+        };
+    }
+
+    private static Sample sample(double visualTime, boolean twilightGlow) {
         float dayTick = (float)(visualTime % DAY_TICKS);
         if (dayTick < 0.0F) {
             dayTick += DAY_TICKS;
@@ -45,15 +65,15 @@ public final class CirrusSkyPalette {
         float fadeIn = 0.5F * Math.min(duration, previous.ticksUntil(current, stylized));
         if (elapsed < fadeIn) {
             float amount = CirrusEasing.smoothstep(0.5F + 0.5F * elapsed / fadeIn);
-            return blend(previous.sample(stylized), current.sample(stylized), amount);
+            return blend(previous.sample(stylized, twilightGlow), current.sample(stylized, twilightGlow), amount);
         }
         float fadeOut = 0.5F * Math.min(duration, next.ticksUntil(next.next(), stylized));
         float remaining = span - elapsed;
         if (remaining < fadeOut) {
             float amount = CirrusEasing.smoothstep(0.5F - 0.5F * remaining / fadeOut);
-            return blend(current.sample(stylized), next.sample(stylized), amount);
+            return blend(current.sample(stylized, twilightGlow), next.sample(stylized, twilightGlow), amount);
         }
-        return current.sample(stylized);
+        return current.sample(stylized, twilightGlow);
     }
 
     private static Sample fromColors(int horizon, int zenith, float strength) {
@@ -122,11 +142,12 @@ public final class CirrusSkyPalette {
             return BY_START_TIME[Math.floorMod(ordinal() - 1, BY_START_TIME.length)];
         }
 
-        Sample sample(boolean stylized) {
+        Sample sample(boolean stylized, boolean twilightGlow) {
             return fromColors(
                     (stylized ? palette.horizonColor() : horizon).get(),
                     (stylized ? palette.zenithColor() : zenith).get(),
-                    strength.get().floatValue()
+                    twilightGlow && !stylized && horizon.get().equals(horizon.getDefault())
+                            ? 0.0F : strength.get().floatValue()
             );
         }
     }
@@ -140,5 +161,11 @@ public final class CirrusSkyPalette {
             float zenithBlue,
             float strength
     ) {
+        public float visibility(ClientLevel level, float partialTick) {
+            float rain = Mth.clamp(level.getRainLevel(partialTick), 0.0F, 1.0F);
+            float thunder = Mth.clamp(level.getThunderLevel(partialTick), 0.0F, 1.0F);
+            return strength * CirrusConfig.SKY_GRADIENT_OPACITY.get().floatValue()
+                    * (1.0F - rain * 0.88F) * (1.0F - thunder * 0.12F);
+        }
     }
 }

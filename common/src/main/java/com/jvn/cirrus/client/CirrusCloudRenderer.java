@@ -1260,6 +1260,7 @@ public final class CirrusCloudRenderer implements AutoCloseable {
         private final Uniform timeOpacity;
         private final Uniform lightDirection;
         private final Uniform sunWeight;
+        private final Uniform timeTintEnabled;
         private final Uniform lightViewDirection;
         private final Uniform moonViewDirection;
         private final Uniform sunBacklightColor;
@@ -1280,6 +1281,7 @@ public final class CirrusCloudRenderer implements AutoCloseable {
             timeOpacity = shader.getUniform("CirrusTimeOpacity");
             lightDirection = shader.getUniform("CirrusLightDirection");
             sunWeight = shader.getUniform("CirrusSunWeight");
+            timeTintEnabled = shader.getUniform("CirrusTimeTintEnabled");
             lightViewDirection = shader.getUniform("CirrusLightViewDirection");
             moonViewDirection = shader.getUniform("CirrusMoonViewDirection");
             sunBacklightColor = shader.getUniform("CirrusSunBacklightColor");
@@ -1324,6 +1326,7 @@ public final class CirrusCloudRenderer implements AutoCloseable {
             }
             lightDirection.set(lightDirectionX, lightDirectionZ);
             set(sunWeight, currentSunWeight);
+            set(timeTintEnabled, CirrusConfig.CLOUD_TIME_TINT_ENABLED.get() ? 1.0F : 0.0F);
             set(lightViewDirection, currentLightViewDirection);
             set(moonViewDirection, currentMoonViewDirection);
             setBacklightColor(sunBacklightColor, CirrusConfig.SUN_CLOUD_BACKLIGHT_COLOR);

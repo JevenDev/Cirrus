@@ -43,16 +43,7 @@ public abstract class FogRendererMixin {
         }
 
         CirrusSkyPalette.Sample palette = CirrusSkyPalette.sample(level, partialTick);
-        float rain = Mth.clamp(level.getRainLevel(partialTick), 0.0F, 1.0F);
-        float thunder = Mth.clamp(level.getThunderLevel(partialTick), 0.0F, 1.0F);
-        float weatherVisibility = (1.0F - rain * 0.88F) * (1.0F - thunder * 0.12F);
-        float gradientVisibility = Mth.clamp(
-                palette.strength()
-                        * CirrusConfig.SKY_GRADIENT_OPACITY.get().floatValue()
-                        * weatherVisibility,
-                0.0F,
-                1.0F
-        );
+        float gradientVisibility = palette.visibility(level, partialTick);
         if (gradientVisibility < 0.002F) {
             return;
         }

@@ -12,6 +12,7 @@ uniform float CirrusEnabled;
 uniform float CirrusTimeOpacity;
 uniform vec2 CirrusLightDirection;
 uniform float CirrusSunWeight;
+uniform float CirrusTimeTintEnabled;
 uniform vec3 CirrusLightViewDirection;
 uniform vec3 CirrusMoonViewDirection;
 uniform vec4 CirrusSunBacklightColor;
@@ -116,6 +117,9 @@ void main() {
         vec3 nearTwilightTint = vec3(1.26, 0.70, 0.42);
         vec3 twilightTint = mix(farTwilightTint, nearTwilightTint, sunward);
         twilightTint = mix(twilightTint, vec3(1.34, 0.82, 0.48), sunCore);
+        if (CirrusTimeTintEnabled > 0.5) {
+            twilightTint = vec3(dot(twilightTint, vec3(0.2126, 0.7152, 0.0722)));
+        }
         float twilightStrength = twilightAmount
             * clearSkyAmount
             * mix(0.24, 0.82, sunward)

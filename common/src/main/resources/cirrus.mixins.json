@@ -13,6 +13,7 @@
     "ClientLevelMixin",
     "ClientLevelDataMixin",
     "ClientPacketListenerMixin",
+    "DimensionSpecialEffectsMixin",
     "FogRendererMixin",
     "GameRendererMixin",
     "LevelRendererCelestialMixin",
