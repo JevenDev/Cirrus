@@ -786,6 +786,7 @@ public final class CirrusConfigScreen {
                 .name(text("cirrus.config.category.stylizedSky"))
                 .tooltip(text("cirrus.config.category.stylizedSky.description"))
                 .option(booleanOption("cirrus.config.sky.stylized.enabled", CirrusConfig.STYLIZED_SKY_ENABLED))
+                .option(booleanOption("cirrus.config.sky.stylized.horizonFog", CirrusConfig.STYLIZED_HORIZON_FOG))
                 .group(stylizedPhaseGroup("morning", CirrusConfig.STYLIZED_MORNING))
                 .group(stylizedPhaseGroup("day", CirrusConfig.STYLIZED_DAY))
                 .group(stylizedPhaseGroup("evening", CirrusConfig.STYLIZED_EVENING))

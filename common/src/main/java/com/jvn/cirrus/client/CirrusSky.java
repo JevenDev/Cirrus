@@ -21,19 +21,27 @@ public final class CirrusSky {
         return level != null && CirrusCloudDimensions.skyEnabled(level.dimension().location());
     }
 
-    public static boolean matchesFog(Camera camera, ClientLevel level) {
+    private static boolean canTintFog(Camera camera, ClientLevel level) {
         return enabled(level)
-                && CirrusConfig.FOG_USES_HORIZON_COLOR.get()
                 && CirrusConfig.SKY_GRADIENTS_ENABLED.get()
                 && camera.getFluidInCamera() == FogType.NONE
                 && level.effects().skyType() == DimensionSpecialEffects.SkyType.NORMAL
                 && !hasVisibilityEffect(camera);
     }
 
+    public static boolean matchesFog(Camera camera, ClientLevel level) {
+        return CirrusConfig.FOG_USES_HORIZON_COLOR.get() && canTintFog(camera, level);
+    }
+
+    public static boolean usesStylizedHorizonFog() {
+        return CirrusConfig.STYLIZED_SKY_ENABLED.get() && CirrusConfig.STYLIZED_HORIZON_FOG.get();
+    }
+
     public static boolean matchesFogColor(Camera camera, ClientLevel level) {
-        return matchesFog(camera, level)
+        return canTintFog(camera, level)
                 && CirrusConfig.SKY_GRADIENT_OPACITY.get() > 0.0
-                && CirrusConfig.FOG_HORIZON_TINT_STRENGTH.get() > 0.0;
+                && (usesStylizedHorizonFog() || (CirrusConfig.FOG_USES_HORIZON_COLOR.get()
+                        && CirrusConfig.FOG_HORIZON_TINT_STRENGTH.get() > 0.0));
     }
 
     public static boolean hasVisibilityEffect(Camera camera) {

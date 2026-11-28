@@ -114,6 +114,8 @@
   "cirrus.config.sky.skyGradientHeight.description": "Controls how high the horizon color reaches before blending fully into the upper sky color.",
   "cirrus.config.sky.stylized.enabled": "Stylized Sky Tint",
   "cirrus.config.sky.stylized.enabled.description": "Use the palette below for a full-color sky. Gradient opacity, per-phase strength, transition duration, and weather still affect the tint.",
+  "cirrus.config.sky.stylized.horizonFog": "Use SDASOA Horizon Color for Fog",
+  "cirrus.config.sky.stylized.horizonFog.description": "While Stylized Sky Tint is on, air fog follows the horizon through each phase. Sky tint strength and weather still affect the color. Fog distance uses your regular settings.",
   "cirrus.config.sky.stylized.ticks": "%s ticks",
   "cirrus.config.sky.stylized.morning.startTick": "Transition Time",
   "cirrus.config.sky.stylized.morning.startTick.description": "Sets the center of the fade into the morning palette in Minecraft day ticks. Tick 0 is sunrise and 6000 is noon.",

@@ -164,6 +164,7 @@ public final class CirrusConfig {
     public static final CirrusConfigSpec.IntValue NIGHT_ZENITH_COLOR;
     public static final CirrusConfigSpec.DoubleValue NIGHT_GRADIENT_STRENGTH;
     public static final CirrusConfigSpec.BooleanValue STYLIZED_SKY_ENABLED;
+    public static final CirrusConfigSpec.BooleanValue STYLIZED_HORIZON_FOG;
     public static final StylizedPhase STYLIZED_MORNING;
     public static final StylizedPhase STYLIZED_DAY;
     public static final StylizedPhase STYLIZED_EVENING;
@@ -544,6 +545,7 @@ public final class CirrusConfig {
         );
         builder.push("stylizedSky");
         STYLIZED_SKY_ENABLED = builder.define("enabled", false);
+        STYLIZED_HORIZON_FOG = builder.define("useHorizonColorForFog", false);
         STYLIZED_MORNING = StylizedPhase.define(
                 builder, "morning", new IntSetting(22600, 20000, 23900, 100), 0xF99194, 0x61334A
         );

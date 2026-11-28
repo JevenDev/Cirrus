@@ -38,7 +38,7 @@ public abstract class FogRendererMixin {
             float darkenWorldAmount,
             CallbackInfo ci
     ) {
-        if (!CirrusSky.matchesFog(camera, level)) {
+        if (!CirrusSky.matchesFogColor(camera, level)) {
             return;
         }
 
@@ -139,6 +139,13 @@ public abstract class FogRendererMixin {
         float red = Mth.lerp(gradientAlpha, vanillaRed, palette.horizonRed());
         float green = Mth.lerp(gradientAlpha, vanillaGreen, palette.horizonGreen());
         float blue = Mth.lerp(gradientAlpha, vanillaBlue, palette.horizonBlue());
+
+        if (CirrusSky.usesStylizedHorizonFog()) {
+            fogRed = red;
+            fogGreen = green;
+            fogBlue = blue;
+            return;
+        }
 
         if (renderDistanceChunks >= 4) {
             float[] sunriseColor = level.effects().getSunriseColor(
