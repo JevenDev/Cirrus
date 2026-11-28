@@ -16,6 +16,7 @@ uniform float CirrusTimeTintEnabled;
 uniform vec3 CirrusLightViewDirection;
 uniform vec3 CirrusMoonViewDirection;
 uniform vec4 CirrusSunBacklightColor;
+uniform vec4 CirrusTwilightBacklightColor;
 uniform vec4 CirrusMoonBacklightColor;
 uniform float CirrusRainLevel;
 uniform float CirrusThunderLevel;
@@ -142,6 +143,9 @@ void main() {
         float sunBacklight = mix(daySunward * CirrusSunWeight, sunward, twilightAmount);
         color.rgb = mix(color.rgb, brightness * CirrusSunBacklightColor.rgb,
                 CirrusSunBacklightColor.a * sunBacklight * clearSkyAmount);
+        float horizonLight = CirrusTwilightBacklightColor.a * smoothstep(0.25, 0.95, sunAlignment);
+        vec3 horizonHighlight = min(vec3(1.0), CirrusTwilightBacklightColor.rgb * 1.12);
+        color.rgb = mix(color.rgb, cloudSample.rgb * vertexColor.rgb * horizonHighlight, horizonLight);
         color.rgb = mix(color.rgb, brightness * CirrusMoonBacklightColor.rgb,
                 CirrusMoonBacklightColor.a * moonward * nightAmount * clearSkyAmount);
     }

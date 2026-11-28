@@ -146,6 +146,7 @@ public final class CirrusConfig {
     public static final CirrusConfigSpec.DoubleValue SHOOTING_STAR_BLOOM;
     public static final CirrusConfigSpec.DoubleValue SHOOTING_STAR_COLOR_VARIATION;
     public static final CirrusConfigSpec.BooleanValue SKY_GRADIENTS_ENABLED;
+    public static final CirrusConfigSpec.BooleanValue SKY_SUN_BACKLIGHT;
     public static final CirrusConfigSpec.BooleanValue FOG_USES_HORIZON_COLOR;
     public static final CirrusConfigSpec.DoubleValue FOG_HORIZON_TINT_STRENGTH;
     public static final CirrusConfigSpec.DoubleValue SKY_GRADIENT_OPACITY;
@@ -165,6 +166,7 @@ public final class CirrusConfig {
     public static final CirrusConfigSpec.DoubleValue NIGHT_GRADIENT_STRENGTH;
     public static final CirrusConfigSpec.BooleanValue STYLIZED_SKY_ENABLED;
     public static final CirrusConfigSpec.BooleanValue STYLIZED_HORIZON_FOG;
+    public static final CirrusConfigSpec.BooleanValue STYLIZED_SUN_BACKLIGHT;
     public static final StylizedPhase STYLIZED_MORNING;
     public static final StylizedPhase STYLIZED_DAY;
     public static final StylizedPhase STYLIZED_EVENING;
@@ -482,6 +484,7 @@ public final class CirrusConfig {
         SKY_GRADIENTS_ENABLED = builder
                 .comment("Overlay configurable horizon-to-zenith gradients that transition through the full day.")
                 .define("skyGradientsEnabled", true);
+        SKY_SUN_BACKLIGHT = builder.define("blendSunBacklightAtTwilight", true);
         FOG_USES_HORIZON_COLOR = builder
                 .comment("Match normal air fog to Cirrus' horizon sky color at every viewing angle and soften the"
                         + " terrain transition. Water, lava, powder snow, visibility effects, and non-normal skies keep"
@@ -546,6 +549,7 @@ public final class CirrusConfig {
         builder.push("stylizedSky");
         STYLIZED_SKY_ENABLED = builder.define("enabled", false);
         STYLIZED_HORIZON_FOG = builder.define("useHorizonColorForFog", false);
+        STYLIZED_SUN_BACKLIGHT = builder.define("blendSunBacklightAtTwilight", true);
         STYLIZED_MORNING = StylizedPhase.define(
                 builder, "morning", new IntSetting(22600, 20000, 23900, 100), 0xF99194, 0x61334A
         );

@@ -42,6 +42,7 @@ import net.minecraft.world.level.material.FogType;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
+import org.joml.Vector4f;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL30;
 
@@ -84,6 +85,7 @@ public final class CirrusCloudRenderer implements AutoCloseable {
     private long cloudUniformFrame;
     private float timeOpacity = 1.0F;
     private boolean celestialLighting;
+    private final Vector4f twilightBacklight = new Vector4f();
     private DynamicTexture shaderPackWeatherTexture;
     private int[] baseCloudPixels;
     private int cloudTextureWidth;
@@ -264,6 +266,7 @@ public final class CirrusCloudRenderer implements AutoCloseable {
                 CirrusSky.enabled(level) && CirrusConfig.SUN_ANGLED_ORBIT.get()
         );
         float sunWeight = celestialSunWeight(sunWorldDirection.y);
+        updateTwilightBacklight(level, partialTick, sunWeight);
         Vector3f sunViewDirection = frustumMatrix
                 .transformDirection(new Vector3f(sunWorldDirection))
                 .normalize();
@@ -791,6 +794,21 @@ public final class CirrusCloudRenderer implements AutoCloseable {
         return wrapSample(cameraSampleZ + definition.patternOffsetZ);
     }
 
+    private void updateTwilightBacklight(ClientLevel level, float partialTick, float sunWeight) {
+        twilightBacklight.zero();
+        boolean blendEnabled = CirrusConfig.STYLIZED_SKY_ENABLED.get()
+                ? CirrusConfig.STYLIZED_SUN_BACKLIGHT.get() : CirrusConfig.SKY_SUN_BACKLIGHT.get();
+        if (!celestialLighting || sunWeight <= 0.0F || sunWeight >= 1.0F
+                || !blendEnabled || !CirrusConfig.SKY_GRADIENTS_ENABLED.get() || !CirrusSky.enabled(level)) {
+            return;
+        }
+
+        CirrusSkyPalette.Sample sky = CirrusSkyPalette.sampleTwilight(level, partialTick);
+        float horizonWeight = 4.0F * sunWeight * (1.0F - sunWeight);
+        twilightBacklight.set(sky.horizonRed(), sky.horizonGreen(), sky.horizonBlue(),
+                horizonWeight * sky.visibility(level, partialTick));
+    }
+
     private static float celestialSunWeight(float sunHeight) {
         float transitionHeight = Mth.sin(TWILIGHT_TRANSITION);
         float blend = Mth.clamp(
@@ -868,6 +886,7 @@ public final class CirrusCloudRenderer implements AutoCloseable {
                 sunWorldDirection.x,
                 sunWorldDirection.z,
                 sunWeight,
+                twilightBacklight,
                 sunViewDirection,
                 moonViewDirection,
                 rainLevel,
@@ -1264,6 +1283,7 @@ public final class CirrusCloudRenderer implements AutoCloseable {
         private final Uniform lightViewDirection;
         private final Uniform moonViewDirection;
         private final Uniform sunBacklightColor;
+        private final Uniform twilightBacklightColor;
         private final Uniform moonBacklightColor;
         private final Uniform rainLevel;
         private final Uniform thunderLevel;
@@ -1285,6 +1305,7 @@ public final class CirrusCloudRenderer implements AutoCloseable {
             lightViewDirection = shader.getUniform("CirrusLightViewDirection");
             moonViewDirection = shader.getUniform("CirrusMoonViewDirection");
             sunBacklightColor = shader.getUniform("CirrusSunBacklightColor");
+            twilightBacklightColor = shader.getUniform("CirrusTwilightBacklightColor");
             moonBacklightColor = shader.getUniform("CirrusMoonBacklightColor");
             rainLevel = shader.getUniform("CirrusRainLevel");
             thunderLevel = shader.getUniform("CirrusThunderLevel");
@@ -1305,6 +1326,7 @@ public final class CirrusCloudRenderer implements AutoCloseable {
                 float lightDirectionX,
                 float lightDirectionZ,
                 float currentSunWeight,
+                Vector4f currentTwilightBacklight,
                 Vector3f currentLightViewDirection,
                 Vector3f currentMoonViewDirection,
                 float currentRainLevel,
@@ -1329,6 +1351,9 @@ public final class CirrusCloudRenderer implements AutoCloseable {
             set(timeTintEnabled, CirrusConfig.CLOUD_TIME_TINT_ENABLED.get() ? 1.0F : 0.0F);
             set(lightViewDirection, currentLightViewDirection);
             set(moonViewDirection, currentMoonViewDirection);
+            if (twilightBacklightColor != null) {
+                twilightBacklightColor.set(currentTwilightBacklight);
+            }
             setBacklightColor(sunBacklightColor, CirrusConfig.SUN_CLOUD_BACKLIGHT_COLOR);
             setBacklightColor(moonBacklightColor, CirrusConfig.MOON_CLOUD_BACKLIGHT_COLOR);
             set(rainLevel, currentRainLevel);

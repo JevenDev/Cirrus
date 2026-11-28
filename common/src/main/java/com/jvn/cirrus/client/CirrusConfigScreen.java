@@ -216,6 +216,7 @@ public final class CirrusConfigScreen {
                                 "cirrus.config.sky.skyGradientsEnabled",
                                 CirrusConfig.SKY_GRADIENTS_ENABLED
                         ))
+                        .option(booleanOption("cirrus.config.sky.sunBacklight", CirrusConfig.SKY_SUN_BACKLIGHT))
                         .option(percentageOption(
                                 "cirrus.config.sky.skyGradientOpacity",
                                 CirrusConfig.SKY_GRADIENT_OPACITY,
@@ -794,6 +795,7 @@ public final class CirrusConfigScreen {
                 .group(OptionGroup.createBuilder()
                         .name(text("cirrus.config.group.cloudBacklighting"))
                         .option(colorOption("cirrus.config.clouds.sunBacklightColor", CirrusConfig.SUN_CLOUD_BACKLIGHT_COLOR))
+                        .option(booleanOption("cirrus.config.sky.stylized.sunBacklight", CirrusConfig.STYLIZED_SUN_BACKLIGHT))
                         .option(colorOption("cirrus.config.clouds.moonBacklightColor", CirrusConfig.MOON_CLOUD_BACKLIGHT_COLOR))
                         .build())
                 .build();

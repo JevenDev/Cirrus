@@ -21,8 +21,12 @@ public final class CirrusSkyPalette {
         return sample(visualTime, false);
     }
 
+    static Sample sampleTwilight(ClientLevel level, float partialTick) {
+        return sample(CirrusTimeTransition.visualDayTime(level, partialTick), true);
+    }
+
     public static float[] twilightGlow(ClientLevel level, float partialTick, float[] vanilla) {
-        Sample palette = sample(CirrusTimeTransition.visualDayTime(level, partialTick), true);
+        Sample palette = sampleTwilight(level, partialTick);
         float strength = palette.visibility(level, partialTick);
         if (strength <= 0.0F) {
             return vanilla;
