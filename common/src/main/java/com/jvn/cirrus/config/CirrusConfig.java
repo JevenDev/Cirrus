@@ -81,6 +81,8 @@ public final class CirrusConfig {
     public static final CirrusConfigSpec.DimensionMapValue SKY_DIMENSIONS;
     public static final CirrusConfigSpec.DimensionTintMapValue CLOUD_DIMENSION_TINTS;
     public static final CirrusConfigSpec.BooleanValue CLOUD_TIME_TINT_ENABLED;
+    public static final CirrusConfigSpec.IntValue SUN_CLOUD_BACKLIGHT_COLOR;
+    public static final CirrusConfigSpec.IntValue MOON_CLOUD_BACKLIGHT_COLOR;
     public static final CirrusConfigSpec.IntValue DAY_CLOUD_TINT;
     public static final CirrusConfigSpec.IntValue NOON_CLOUD_TINT;
     public static final CirrusConfigSpec.IntValue EVENING_CLOUD_TINT;
@@ -212,6 +214,12 @@ public final class CirrusConfig {
         CLOUD_DIMENSIONS = builder.defineDimensions("dimensions");
         CLOUD_DIMENSION_TINTS = builder.defineDimensionTints("dimensionTints");
         CLOUD_TIME_TINT_ENABLED = builder.define("timeTintEnabled", false);
+        SUN_CLOUD_BACKLIGHT_COLOR = defineColor(
+                builder, "sunBacklightColor", 0xFFF7E4, "Backlight tint for clouds toward the sun."
+        );
+        MOON_CLOUD_BACKLIGHT_COLOR = defineColor(
+                builder, "moonBacklightColor", 0xA4BFFF, "Backlight tint for clouds toward the moon."
+        );
         DAY_CLOUD_TINT = defineColor(builder, "dayTint", 0xFFD8B0, "Cloud tint during the morning.");
         NOON_CLOUD_TINT = defineColor(builder, "noonTint", 0xFFFFFF, "Cloud tint around midday.");
         EVENING_CLOUD_TINT = defineColor(builder, "eveningTint", 0xFFA080, "Cloud tint around sunset.");

@@ -14,6 +14,8 @@ uniform vec2 CirrusLightDirection;
 uniform float CirrusSunWeight;
 uniform vec3 CirrusLightViewDirection;
 uniform vec3 CirrusMoonViewDirection;
+uniform vec4 CirrusSunBacklightColor;
+uniform vec4 CirrusMoonBacklightColor;
 uniform float CirrusRainLevel;
 uniform float CirrusThunderLevel;
 uniform float CirrusRainCloudCoverage;
@@ -120,17 +122,24 @@ void main() {
             * mix(0.72, 1.0, horizonBand);
         color.rgb = mix(color.rgb, color.rgb * twilightTint, twilightStrength);
 
-        // Noon keeps a restrained warm-facing side, while moonlit clouds cool
-        // toward blue. Both effects use sky position instead of a flat global tint.
         float daylightAmount = CirrusSunWeight * (1.0 - twilightAmount);
         float daySunward = smoothstep(0.10, 0.96, sunAlignment);
         float daylightStrength = daylightAmount * daySunward * clearSkyAmount * 0.18;
-        color.rgb = mix(color.rgb, color.rgb * vec3(1.05, 1.015, 0.94), daylightStrength);
+        vec3 daylightTint = vec3(1.05, 1.015, 0.94);
+        color.rgb = mix(color.rgb, color.rgb * daylightTint, daylightStrength);
 
         float moonward = smoothstep(0.05, 0.96, moonAlignment);
         float nightAmount = (1.0 - CirrusSunWeight) * (1.0 - twilightAmount * 0.72);
         float nightStrength = nightAmount * clearSkyAmount * mix(0.20, 0.36, moonward);
-        color.rgb = mix(color.rgb, color.rgb * vec3(0.72, 0.84, 1.12), nightStrength);
+        vec3 nightTint = vec3(0.72, 0.84, 1.12);
+        color.rgb = mix(color.rgb, color.rgb * nightTint, nightStrength);
+
+        float brightness = max(max(color.r, color.g), color.b);
+        float sunBacklight = mix(daySunward * CirrusSunWeight, sunward, twilightAmount);
+        color.rgb = mix(color.rgb, brightness * CirrusSunBacklightColor.rgb,
+                CirrusSunBacklightColor.a * sunBacklight * clearSkyAmount);
+        color.rgb = mix(color.rgb, brightness * CirrusMoonBacklightColor.rgb,
+                CirrusMoonBacklightColor.a * moonward * nightAmount * clearSkyAmount);
     }
 
     color.rgb *= mix(1.0, 0.92, rainLevel);

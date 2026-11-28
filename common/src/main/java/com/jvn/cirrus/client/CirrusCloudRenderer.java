@@ -5,6 +5,8 @@ import com.jvn.cirrus.client.compat.distanthorizons.DistantHorizonsCompat;
 import com.jvn.cirrus.client.compat.fog.FogModCompat;
 import com.jvn.cirrus.client.compat.shaderpacks.CirrusShaderPackCompat;
 import com.jvn.cirrus.config.CirrusConfig;
+import com.jvn.cirrus.config.CirrusConfigSpec;
+import com.jvn.cirrus.client.util.CirrusColors;
 import com.jvn.cirrus.client.util.CirrusSunScissor;
 import com.jvn.cirrus.client.util.CirrusCelestialRenderState;
 import com.jvn.cirrus.client.util.CirrusEasing;
@@ -1260,6 +1262,8 @@ public final class CirrusCloudRenderer implements AutoCloseable {
         private final Uniform sunWeight;
         private final Uniform lightViewDirection;
         private final Uniform moonViewDirection;
+        private final Uniform sunBacklightColor;
+        private final Uniform moonBacklightColor;
         private final Uniform rainLevel;
         private final Uniform thunderLevel;
         private final Uniform rainCloudCoverage;
@@ -1278,6 +1282,8 @@ public final class CirrusCloudRenderer implements AutoCloseable {
             sunWeight = shader.getUniform("CirrusSunWeight");
             lightViewDirection = shader.getUniform("CirrusLightViewDirection");
             moonViewDirection = shader.getUniform("CirrusMoonViewDirection");
+            sunBacklightColor = shader.getUniform("CirrusSunBacklightColor");
+            moonBacklightColor = shader.getUniform("CirrusMoonBacklightColor");
             rainLevel = shader.getUniform("CirrusRainLevel");
             thunderLevel = shader.getUniform("CirrusThunderLevel");
             rainCloudCoverage = shader.getUniform("CirrusRainCloudCoverage");
@@ -1320,6 +1326,8 @@ public final class CirrusCloudRenderer implements AutoCloseable {
             set(sunWeight, currentSunWeight);
             set(lightViewDirection, currentLightViewDirection);
             set(moonViewDirection, currentMoonViewDirection);
+            setBacklightColor(sunBacklightColor, CirrusConfig.SUN_CLOUD_BACKLIGHT_COLOR);
+            setBacklightColor(moonBacklightColor, CirrusConfig.MOON_CLOUD_BACKLIGHT_COLOR);
             set(rainLevel, currentRainLevel);
             set(thunderLevel, currentThunderLevel);
             set(rainCloudCoverage, currentRainCloudCoverage);
@@ -1333,6 +1341,18 @@ public final class CirrusCloudRenderer implements AutoCloseable {
         private static void set(Uniform uniform, float value) {
             if (uniform != null) {
                 uniform.set(value);
+            }
+        }
+
+        private static void setBacklightColor(Uniform uniform, CirrusConfigSpec.IntValue setting) {
+            if (uniform != null) {
+                int color = setting.get();
+                uniform.set(
+                        CirrusColors.red(color) / 255.0F,
+                        CirrusColors.green(color) / 255.0F,
+                        CirrusColors.blue(color) / 255.0F,
+                        color == setting.getDefault() ? 0.0F : 1.0F
+                );
             }
         }
 

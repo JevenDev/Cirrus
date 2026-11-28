@@ -6,7 +6,6 @@ import dev.isxander.yacl3.api.Option;
 import dev.isxander.yacl3.api.OptionDescription;
 import dev.isxander.yacl3.api.OptionGroup;
 import dev.isxander.yacl3.api.YetAnotherConfigLib;
-import dev.isxander.yacl3.api.controller.ColorControllerBuilder;
 import dev.isxander.yacl3.api.controller.DoubleSliderControllerBuilder;
 import dev.isxander.yacl3.api.controller.EnumControllerBuilder;
 import dev.isxander.yacl3.api.controller.IntegerSliderControllerBuilder;
@@ -775,7 +774,7 @@ public final class CirrusConfigScreen {
                     .binding(new Color(CirrusCloudDimensions.defaultTint(dimension)),
                             () -> new Color(CirrusCloudDimensions.tint(dimension)),
                             color -> CirrusCloudDimensions.setTint(dimension, color.getRGB() & 0xFFFFFF))
-                    .controller(ColorControllerBuilder::create)
+                    .customController(CirrusColorController::new)
                     .build());
             category.group(group.build());
         }
@@ -783,25 +782,32 @@ public final class CirrusConfigScreen {
     }
 
     private static ConfigCategory stylizedSkyCategory() {
-        var category = ConfigCategory.createBuilder()
+        return ConfigCategory.createBuilder()
                 .name(text("cirrus.config.category.stylizedSky"))
                 .tooltip(text("cirrus.config.category.stylizedSky.description"))
-                .option(booleanOption("cirrus.config.sky.stylized.enabled", CirrusConfig.STYLIZED_SKY_ENABLED));
-        addStylizedPhase(category, "morning", CirrusConfig.STYLIZED_MORNING);
-        addStylizedPhase(category, "day", CirrusConfig.STYLIZED_DAY);
-        addStylizedPhase(category, "evening", CirrusConfig.STYLIZED_EVENING);
-        addStylizedPhase(category, "night", CirrusConfig.STYLIZED_NIGHT);
-        return category.build();
+                .option(booleanOption("cirrus.config.sky.stylized.enabled", CirrusConfig.STYLIZED_SKY_ENABLED))
+                .group(stylizedPhaseGroup("morning", CirrusConfig.STYLIZED_MORNING))
+                .group(stylizedPhaseGroup("day", CirrusConfig.STYLIZED_DAY))
+                .group(stylizedPhaseGroup("evening", CirrusConfig.STYLIZED_EVENING))
+                .group(stylizedPhaseGroup("night", CirrusConfig.STYLIZED_NIGHT))
+                .group(OptionGroup.createBuilder()
+                        .name(text("cirrus.config.group.cloudBacklighting"))
+                        .option(colorOption("cirrus.config.clouds.sunBacklightColor", CirrusConfig.SUN_CLOUD_BACKLIGHT_COLOR))
+                        .option(colorOption("cirrus.config.clouds.moonBacklightColor", CirrusConfig.MOON_CLOUD_BACKLIGHT_COLOR))
+                        .build())
+                .build();
     }
 
-    private static void addStylizedPhase(
-            ConfigCategory.Builder category, String phase, CirrusConfig.StylizedPhase settings
-    ) {
+    private static OptionGroup stylizedPhaseGroup(String phase, CirrusConfig.StylizedPhase settings) {
         String key = "cirrus.config.sky.stylized." + phase;
-        category.option(integerOption(key + ".startTick", settings.startTick(), settings.timeRange(),
+        return OptionGroup.createBuilder()
+                .name(text("cirrus.config.group." + phase + "Gradient"))
+                .collapsed(true)
+                .option(integerOption(key + ".startTick", settings.startTick(), settings.timeRange(),
                         value -> Component.translatable("cirrus.config.sky.stylized.ticks", value)))
                 .option(colorOption(key + ".horizon", settings.horizonColor()))
-                .option(colorOption(key + ".zenith", settings.zenithColor()));
+                .option(colorOption(key + ".zenith", settings.zenithColor()))
+                .build();
     }
 
     private static ConfigCategory compatibilityCategory() {
@@ -872,7 +878,7 @@ public final class CirrusConfigScreen {
                         () -> new Color(value.get()),
                         color -> value.set(color.getRGB() & 0xFFFFFF)
                 )
-                .controller(ColorControllerBuilder::create)
+                .customController(CirrusColorController::new)
                 .build();
     }
 
