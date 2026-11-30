@@ -11,7 +11,21 @@ public final class FogModCompat {
     private static final boolean POLYTONE_FOG_INTEGRATION_SUPPORTED =
             IMB11_FOG_LOADED && hasLegacyPolytoneBiomeManager();
 
+    private static boolean packFogColor;
+
     private FogModCompat() {
+    }
+
+    public static void beginFogColor() {
+        packFogColor = false;
+    }
+
+    public static void markPackFogColor() {
+        packFogColor = true;
+    }
+
+    public static boolean hasPackFogColor() {
+        return packFogColor;
     }
 
     public static boolean controlsFogDistance() {

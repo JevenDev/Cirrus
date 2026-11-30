@@ -29,6 +29,18 @@ public abstract class FogRendererMixin {
     @Shadow private static float fogGreen;
     @Shadow private static float fogBlue;
 
+    @Inject(method = "setupColor", at = @At("HEAD"))
+    private static void cirrus$beginFogColor(
+            Camera camera,
+            float partialTick,
+            ClientLevel level,
+            int renderDistanceChunks,
+            float darkenWorldAmount,
+            CallbackInfo ci
+    ) {
+        FogModCompat.beginFogColor();
+    }
+
     @Inject(method = "setupColor", at = @At("TAIL"), order = 2000)
     private static void cirrus$useHorizonFogColor(
             Camera camera,
@@ -38,7 +50,7 @@ public abstract class FogRendererMixin {
             float darkenWorldAmount,
             CallbackInfo ci
     ) {
-        if (!CirrusSky.matchesFogColor(camera, level)) {
+        if (FogModCompat.hasPackFogColor() || !CirrusSky.matchesFogColor(camera, level)) {
             return;
         }
 
@@ -65,7 +77,8 @@ public abstract class FogRendererMixin {
         RenderSystem.clearColor(fogRed, fogGreen, fogBlue, 0.0F);
     }
 
-    @Inject(method = "setupFog", at = @At("TAIL"))
+    // let Polytone set fog distances before checking for vanilla fog
+    @Inject(method = "setupFog", at = @At("TAIL"), order = 2000)
     private static void cirrus$softenTerrainFogTransition(
             Camera camera,
             FogRenderer.FogMode fogMode,
@@ -96,6 +109,11 @@ public abstract class FogRendererMixin {
                 4.0F,
                 64.0F
         );
+        if (RenderSystem.getShaderFogStart() != farPlaneDistance - vanillaFadeDistance
+                || RenderSystem.getShaderFogEnd() != farPlaneDistance) {
+            return;
+        }
+
         float matchedFadeDistance = Math.max(
                 vanillaFadeDistance,
                 farPlaneDistance * MATCHED_TERRAIN_FADE_FRACTION
@@ -109,7 +127,8 @@ public abstract class FogRendererMixin {
             target = "Lnet/minecraft/client/Camera;getLookVector()Lorg/joml/Vector3f;"
     ))
     private static Vector3f cirrus$useHorizonViewDirection(Camera camera, Operation<Vector3f> original) {
-        return CirrusSky.matchesFogColor(camera, Minecraft.getInstance().level)
+        return !FogModCompat.hasPackFogColor()
+                && CirrusSky.matchesFogColor(camera, Minecraft.getInstance().level)
                 ? CirrusSky.horizonDirection(camera) : original.call(camera);
     }
 
