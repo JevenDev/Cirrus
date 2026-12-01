@@ -60,15 +60,16 @@ public final class CirrusStarRenderer implements AutoCloseable {
         }
 
         float shootingFrequency = CirrusConfig.SHOOTING_STAR_FREQUENCY.get().floatValue();
-        boolean renderShootingStars = CirrusConfig.SHOOTING_STARS_ENABLED.get()
-                && shootingFrequency > 0.0F
+        boolean renderShootingStars = CirrusConfig.SHOOTING_STARS_ENABLED.get() && shootingFrequency > 0.0F
                 && CirrusConfig.SHOOTING_STAR_OPACITY.get() > 0.0;
-        if (!renderStarField && !renderShootingStars) {
-            return;
-        }
-
-        prepareStars();
+        if (!renderStarField && !renderShootingStars) return;
         ShaderInstance shader = CirrusShaders.stars();
+        float seconds = (ticks + partialTick) / 20.0F;
+        if (renderShootingStars) {
+            renderShootingStars = prepareShootingEvent(shader, seconds, shootingFrequency);
+        }
+        if (renderStarField) prepareStarField();
+        else if (!renderShootingStars) return;
         float minimumOpacity = CirrusConfig.STAR_MIN_OPACITY.get().floatValue();
         float maximumOpacity = CirrusConfig.STAR_MAX_OPACITY.get().floatValue();
         float minimumSize = CirrusConfig.STAR_MIN_SIZE.get().floatValue();
@@ -107,48 +108,6 @@ public final class CirrusStarRenderer implements AutoCloseable {
         setColorUniform(shader, "CirrusStarBaseColor", CirrusConfig.STAR_BASE_COLOR.get());
         setColorUniform(shader, "CirrusStarWarmColor", CirrusConfig.STAR_WARM_COLOR.get());
         setColorUniform(shader, "CirrusStarCoolColor", CirrusConfig.STAR_COOL_COLOR.get());
-
-        float shootingMinimumSize = CirrusConfig.SHOOTING_STAR_MIN_SIZE.get().floatValue();
-        float shootingMaximumSize = CirrusConfig.SHOOTING_STAR_MAX_SIZE.get().floatValue();
-        Uniform shootingAppearance = shader.getUniform("CirrusShootingStarAppearance");
-        if (shootingAppearance != null) {
-            shootingAppearance.set(
-                    CirrusConfig.SHOOTING_STARS_ENABLED.get() ? 1.0F : 0.0F,
-                    Math.min(shootingMinimumSize, shootingMaximumSize),
-                    Math.max(shootingMinimumSize, shootingMaximumSize),
-                    CirrusConfig.SHOOTING_STAR_OPACITY.get().floatValue()
-            );
-        }
-
-        float shootingMinimumSpeed = CirrusConfig.SHOOTING_STAR_MIN_SPEED.get().floatValue();
-        float shootingMaximumSpeed = CirrusConfig.SHOOTING_STAR_MAX_SPEED.get().floatValue();
-        Uniform shootingAnimation = shader.getUniform("CirrusShootingStarAnimation");
-        if (shootingAnimation != null) {
-            shootingAnimation.set(
-                    (ticks + partialTick) / 20.0F,
-                    shootingFrequency,
-                    Math.min(shootingMinimumSpeed, shootingMaximumSpeed),
-                    Math.max(shootingMinimumSpeed, shootingMaximumSpeed)
-            );
-        }
-
-        Uniform shootingDynamics = shader.getUniform("CirrusShootingStarDynamics");
-        if (shootingDynamics != null) {
-            shootingDynamics.set(
-                    CirrusConfig.SHOOTING_STAR_SPEED_VARIATION.get().floatValue(),
-                    0.0F
-            );
-        }
-
-        Uniform shootingVisual = shader.getUniform("CirrusShootingStarVisual");
-        if (shootingVisual != null) {
-            shootingVisual.set(
-                    CirrusConfig.SHOOTING_STAR_TRAIL_LENGTH.get().floatValue(),
-                    CirrusConfig.SHOOTING_STAR_BLOOM.get().floatValue(),
-                    CirrusConfig.SHOOTING_STAR_COLOR_VARIATION.get().floatValue(),
-                    CirrusConfig.SHOOTING_STAR_PIXELATED_TRAIL.get() ? 1.0F : 0.0F
-            );
-        }
 
         Uniform renderMode = shader.getUniform("CirrusStarRenderMode");
         if (renderMode != null) {
@@ -223,7 +182,66 @@ public final class CirrusStarRenderer implements AutoCloseable {
         );
     }
 
-    private void prepareStars() {
+    private boolean prepareShootingEvent(ShaderInstance shader, float seconds, float shootingFrequency) {
+        float speedA = CirrusConfig.SHOOTING_STAR_MIN_SPEED.get().floatValue();
+        float speedB = CirrusConfig.SHOOTING_STAR_MAX_SPEED.get().floatValue();
+        float minSpeed = Math.min(speedA, speedB);
+        float maxSpeed = Math.max(speedA, speedB);
+        Uniform event = shader.getUniform("CirrusShootingEvent");
+        if (event != null) {
+            float interval = 60.0F / Math.max(shootingFrequency, 0.001F);
+            float cursor = seconds / interval + 0.61803398875F;
+            float index = (float)Math.floor(cursor);
+            float elapsed = (cursor - index) * interval;
+            // even the slowest candidate has burned out by this point
+            if (elapsed >= 1.25F / minSpeed) return false;
+            event.set(index, elapsed, 1.0F);
+        }
+        prepareShootingStars();
+        float shootingMinimumSize = CirrusConfig.SHOOTING_STAR_MIN_SIZE.get().floatValue();
+        float shootingMaximumSize = CirrusConfig.SHOOTING_STAR_MAX_SIZE.get().floatValue();
+        Uniform shootingAppearance = shader.getUniform("CirrusShootingStarAppearance");
+        if (shootingAppearance != null) {
+            shootingAppearance.set(
+                    CirrusConfig.SHOOTING_STARS_ENABLED.get() ? 1.0F : 0.0F,
+                    Math.min(shootingMinimumSize, shootingMaximumSize),
+                    Math.max(shootingMinimumSize, shootingMaximumSize),
+                    CirrusConfig.SHOOTING_STAR_OPACITY.get().floatValue()
+            );
+        }
+
+        Uniform shootingAnimation = shader.getUniform("CirrusShootingStarAnimation");
+        if (shootingAnimation != null) {
+            shootingAnimation.set(
+                    seconds,
+                    shootingFrequency,
+                    minSpeed,
+                    maxSpeed
+            );
+        }
+
+        Uniform shootingDynamics = shader.getUniform("CirrusShootingStarDynamics");
+        if (shootingDynamics != null) {
+            shootingDynamics.set(
+                    CirrusConfig.SHOOTING_STAR_SPEED_VARIATION.get().floatValue(),
+                    0.0F
+            );
+        }
+
+        Uniform shootingVisual = shader.getUniform("CirrusShootingStarVisual");
+        if (shootingVisual != null) {
+            shootingVisual.set(
+                    CirrusConfig.SHOOTING_STAR_TRAIL_LENGTH.get().floatValue(),
+                    CirrusConfig.SHOOTING_STAR_BLOOM.get().floatValue(),
+                    CirrusConfig.SHOOTING_STAR_COLOR_VARIATION.get().floatValue(),
+                    CirrusConfig.SHOOTING_STAR_PIXELATED_TRAIL.get() ? 1.0F : 0.0F
+            );
+        }
+
+        return true;
+    }
+
+    private void prepareStarField() {
         if (starBuffer != null) {
             return;
         }
@@ -271,6 +289,34 @@ public final class CirrusStarRenderer implements AutoCloseable {
         starBuffer.upload(mesh);
         VertexBuffer.unbind();
 
+        Vector3f northDirection = new Vector3f(
+                0.0F,
+                CirrusCelestialTransform.polarAxisY(),
+                CirrusCelestialTransform.polarAxisZ()
+        );
+        BufferBuilder northBuilder = Tesselator.getInstance().begin(
+                VertexFormat.Mode.QUADS,
+                DefaultVertexFormat.POSITION_TEX_COLOR_NORMAL
+        );
+        for (float[] corner : CORNERS) {
+            northBuilder.addVertex(
+                            northDirection.x * CELESTIAL_RADIUS,
+                            northDirection.y * CELESTIAL_RADIUS,
+                            northDirection.z * CELESTIAL_RADIUS
+                    )
+                    .setUv(corner[0], corner[1])
+                    .setColor(1.0F, 1.0F, 0.68F, 0.15F)
+                    .setNormal(1.0F, 0.0F, 0.0F);
+        }
+
+        northStarBuffer = new VertexBuffer(VertexBuffer.Usage.STATIC);
+        northStarBuffer.bind();
+        northStarBuffer.upload(northBuilder.buildOrThrow());
+        VertexBuffer.unbind();
+    }
+
+    private void prepareShootingStars() {
+        if (shootingStarBuffer != null) return;
         Random shootingRandom = new Random(SHOOTING_STAR_SEED);
         BufferBuilder shootingBuilder = Tesselator.getInstance().begin(
                 VertexFormat.Mode.QUADS,
@@ -314,31 +360,6 @@ public final class CirrusStarRenderer implements AutoCloseable {
         shootingStarBuffer = new VertexBuffer(VertexBuffer.Usage.STATIC);
         shootingStarBuffer.bind();
         shootingStarBuffer.upload(shootingBuilder.buildOrThrow());
-        VertexBuffer.unbind();
-
-        Vector3f northDirection = new Vector3f(
-                0.0F,
-                CirrusCelestialTransform.polarAxisY(),
-                CirrusCelestialTransform.polarAxisZ()
-        );
-        BufferBuilder northBuilder = Tesselator.getInstance().begin(
-                VertexFormat.Mode.QUADS,
-                DefaultVertexFormat.POSITION_TEX_COLOR_NORMAL
-        );
-        for (float[] corner : CORNERS) {
-            northBuilder.addVertex(
-                            northDirection.x * CELESTIAL_RADIUS,
-                            northDirection.y * CELESTIAL_RADIUS,
-                            northDirection.z * CELESTIAL_RADIUS
-                    )
-                    .setUv(corner[0], corner[1])
-                    .setColor(1.0F, 1.0F, 0.68F, 0.15F)
-                    .setNormal(1.0F, 0.0F, 0.0F);
-        }
-
-        northStarBuffer = new VertexBuffer(VertexBuffer.Usage.STATIC);
-        northStarBuffer.bind();
-        northStarBuffer.upload(northBuilder.buildOrThrow());
         VertexBuffer.unbind();
     }
 

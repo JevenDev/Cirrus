@@ -10,6 +10,7 @@ uniform mat4 ProjMat;
 uniform vec4 CirrusStarAnimation;
 uniform vec4 CirrusShootingStarAppearance;
 uniform vec4 CirrusShootingStarAnimation;
+uniform vec3 CirrusShootingEvent;
 uniform vec2 CirrusShootingStarDynamics;
 uniform vec4 CirrusShootingStarVisual;
 uniform float CirrusStarRenderMode;
@@ -52,10 +53,15 @@ void main() {
     shootingProgress = 0.0;
     if (shootingAmount > 0.5) {
         float frequency = CirrusShootingStarAnimation.y;
-        float eventInterval = 60.0 / max(frequency, 0.001);
-        float eventCursor = CirrusShootingStarAnimation.x / eventInterval + 0.61803398875;
-        float eventIndex = floor(eventCursor);
-        float eventElapsed = fract(eventCursor) * eventInterval;
+        float eventIndex = CirrusShootingEvent.x;
+        float eventElapsed = CirrusShootingEvent.y;
+        if (CirrusShootingEvent.z == 0.0) {
+            // resource packs can supply the original uniform list
+            float eventInterval = 60.0 / max(frequency, 0.001);
+            float eventCursor = CirrusShootingStarAnimation.x / eventInterval + 0.61803398875;
+            eventIndex = floor(eventCursor);
+            eventElapsed = fract(eventCursor) * eventInterval;
+        }
         float speedRandom = pow(Color.g, 1.35);
         float shootingSpeed = mix(
             CirrusShootingStarAnimation.z,
@@ -73,8 +79,7 @@ void main() {
         float selectedSlot = mod(eventIndex, 32.0) / 31.0;
         float slotMatch = 1.0 - step(0.5 / 31.0, abs(Color.a - selectedSlot));
         float eventActive = 1.0 - step(duration, eventElapsed);
-        shootingActive = CirrusShootingStarAppearance.x
-                * step(0.001, frequency)
+        shootingActive = CirrusShootingStarAppearance.x * step(0.001, frequency)
                 * slotMatch
                 * eventActive;
 
