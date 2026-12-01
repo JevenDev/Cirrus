@@ -79,6 +79,7 @@ public final class CirrusCloudRenderer implements AutoCloseable {
     private final LayerMesh lowerMesh = new LayerMesh();
     private final LayerMesh upperMesh = new LayerMesh();
     private final LayerMesh topMesh = new LayerMesh();
+    private final LayerMesh[] layers = {lowerMesh, upperMesh, topMesh};
     private final IdentityHashMap<ShaderInstance, CloudUniforms> cloudUniforms = new IdentityHashMap<>();
     private ShaderInstance cachedMaskShader;
     private CloudMaskUniforms cachedMaskUniforms;
@@ -467,13 +468,7 @@ public final class CirrusCloudRenderer implements AutoCloseable {
         double sampleZ = sampleZ(definition, cameraSampleZ);
         int anchorX = Mth.floor(sampleX / TILE_SIZE) * TILE_SIZE;
         int anchorZ = Mth.floor(sampleZ / TILE_SIZE) * TILE_SIZE;
-        if (mesh.buffer != null
-                && mesh.cachedLevel == level
-                && mesh.cachedDistanceChunks == distanceChunks
-                && mesh.cachedDetailedRadiusChunks == detailedRadiusChunks
-                && mesh.cachedStyle == style
-                && mesh.cachedShaderPackDistanceFade == shaderPackDistanceFade
-                && mesh.cachedUseTextureOffset == useTextureOffset
+        if (mesh.matches(level, distanceChunks, detailedRadiusChunks, style, shaderPackDistanceFade, useTextureOffset)
                 && (useTextureOffset || mesh.cachedAnchorX == anchorX && mesh.cachedAnchorZ == anchorZ)) {
             mesh.cachedAnchorX = anchorX;
             mesh.cachedAnchorZ = anchorZ;
@@ -481,21 +476,32 @@ public final class CirrusCloudRenderer implements AutoCloseable {
         }
 
         mesh.closeBuffer();
-        // the sun mesh still owns the shared tesselator while its cloud mask is built
-        try (ByteBufferBuilder sourceBuffer = new ByteBufferBuilder(262144)) {
-            MeshData builtMesh = buildMesh(
-                    sourceBuffer,
-                    distanceChunks,
-                    detailedRadiusChunks,
-                    useTextureOffset ? 0 : anchorX,
-                    useTextureOffset ? 0 : anchorZ,
-                    style,
-                    shaderPackDistanceFade
-            );
-            mesh.buffer = new VertexBuffer(VertexBuffer.Usage.STATIC);
-            mesh.buffer.bind();
-            mesh.buffer.upload(builtMesh);
-            VertexBuffer.unbind();
+        if (useTextureOffset) {
+            // the shader supplies each layer's anchor, so matching layers have identical vertices
+            for (LayerMesh other : layers) {
+                if (other.matches(level, distanceChunks, detailedRadiusChunks, style, shaderPackDistanceFade, true)) {
+                    mesh.buffer = other.buffer;
+                    break;
+                }
+            }
+        }
+        if (mesh.buffer == null) {
+            // the sun mesh still owns the shared tesselator while its cloud mask is built
+            try (ByteBufferBuilder sourceBuffer = new ByteBufferBuilder(262144)) {
+                MeshData builtMesh = buildMesh(
+                        sourceBuffer,
+                        distanceChunks,
+                        detailedRadiusChunks,
+                        useTextureOffset ? 0 : anchorX,
+                        useTextureOffset ? 0 : anchorZ,
+                        style,
+                        shaderPackDistanceFade
+                );
+                mesh.buffer = new VertexBuffer(VertexBuffer.Usage.STATIC);
+                mesh.buffer.bind();
+                mesh.buffer.upload(builtMesh);
+                VertexBuffer.unbind();
+            }
         }
         mesh.cachedLevel = level;
         mesh.cachedDistanceChunks = distanceChunks;
@@ -1394,7 +1400,7 @@ public final class CirrusCloudRenderer implements AutoCloseable {
     private record LightningState(float intensity, Vector3f viewPosition, Vector3f viewUp, float radius) {
     }
 
-    private static final class LayerMesh {
+    private final class LayerMesh {
         private VertexBuffer buffer;
         private ClientLevel cachedLevel;
         private int cachedDistanceChunks = -1;
@@ -1404,6 +1410,13 @@ public final class CirrusCloudRenderer implements AutoCloseable {
         private boolean cachedUseTextureOffset;
         private int cachedAnchorX = Integer.MIN_VALUE;
         private int cachedAnchorZ = Integer.MIN_VALUE;
+
+        private boolean matches(ClientLevel level, int distance, int detail, CirrusConfig.CloudStyle style,
+                                boolean distanceFade, boolean textureOffset) {
+            return buffer != null && cachedLevel == level && cachedDistanceChunks == distance
+                    && cachedDetailedRadiusChunks == detail && cachedStyle == style
+                    && cachedShaderPackDistanceFade == distanceFade && cachedUseTextureOffset == textureOffset;
+        }
 
         private void setTextureOffset(Uniform uniform) {
             uniform.set(
@@ -1425,10 +1438,13 @@ public final class CirrusCloudRenderer implements AutoCloseable {
         }
 
         private void closeBuffer() {
-            if (buffer != null) {
-                buffer.close();
-                buffer = null;
+            VertexBuffer released = buffer;
+            if (released == null) return;
+            buffer = null;
+            for (LayerMesh other : layers) {
+                if (other.buffer == released) return;
             }
+            released.close();
         }
     }
 }
