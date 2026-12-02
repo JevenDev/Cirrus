@@ -7,6 +7,7 @@ in vec3 Normal;
 
 uniform mat4 ModelViewMat;
 uniform mat4 ProjMat;
+uniform vec4 CirrusStarAppearance;
 uniform vec4 CirrusStarAnimation;
 uniform vec4 CirrusShootingStarAppearance;
 uniform vec4 CirrusShootingStarAnimation;
@@ -26,6 +27,13 @@ float starHash(vec3 position) {
 }
 
 void main() {
+    starSelection = starHash(Position);
+    if (CirrusStarRenderMode < 0.5 && starSelection > CirrusStarAppearance.x) {
+        // clip the whole quad so hidden stars skip fragment work
+        gl_Position = vec4(2.0, 0.0, 0.0, 1.0);
+        return;
+    }
+
     vec3 direction = normalize(Position);
     vec3 tangent = normalize(Normal);
     vec3 bitangent = normalize(cross(tangent, direction));
@@ -62,6 +70,11 @@ void main() {
             eventIndex = floor(eventCursor);
             eventElapsed = fract(eventCursor) * eventInterval;
         }
+        float selectedSlot = mod(eventIndex, 32.0) / 31.0;
+        if (abs(Color.a - selectedSlot) >= 0.5 / 31.0) {
+            gl_Position = vec4(2.0, 0.0, 0.0, 1.0);
+            return;
+        }
         float speedRandom = pow(Color.g, 1.35);
         float shootingSpeed = mix(
             CirrusShootingStarAnimation.z,
@@ -76,11 +89,8 @@ void main() {
         float speedCurve = exp2((motionRandom * 2.0 - 1.0) * CirrusShootingStarDynamics.x * 0.85);
         shootingProgress = pow(linearProgress, speedCurve);
 
-        float selectedSlot = mod(eventIndex, 32.0) / 31.0;
-        float slotMatch = 1.0 - step(0.5 / 31.0, abs(Color.a - selectedSlot));
         float eventActive = 1.0 - step(duration, eventElapsed);
         shootingActive = CirrusShootingStarAppearance.x * step(0.001, frequency)
-                * slotMatch
                 * eventActive;
 
         float shootingSize = mix(
@@ -106,5 +116,4 @@ void main() {
     gl_Position = ProjMat * ModelViewMat * vec4(expandedPosition, 1.0);
     starCoordinate = UV0;
     starData = Color;
-    starSelection = starHash(Position);
 }
