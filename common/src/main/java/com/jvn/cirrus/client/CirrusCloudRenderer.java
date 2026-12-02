@@ -649,9 +649,7 @@ public final class CirrusCloudRenderer implements AutoCloseable {
                     depthOnly.clearRenderState();
                 }
             }
-            VertexBuffer.unbind();
         } finally {
-            VertexBuffer.unbind();
             poseStack.popPose();
         }
     }
