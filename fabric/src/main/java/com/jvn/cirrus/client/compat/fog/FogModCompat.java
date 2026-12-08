@@ -12,8 +12,21 @@ public final class FogModCompat {
             IMB11_FOG_LOADED && hasLegacyPolytoneBiomeManager();
     private static float fogStart = Float.NaN;
     private static float fogEnd = Float.NaN;
+    private static boolean packFogColor;
 
     private FogModCompat() {
+    }
+
+    public static void beginFogColor() {
+        packFogColor = false;
+    }
+
+    public static void markPackFogColor() {
+        packFogColor = true;
+    }
+
+    public static boolean hasPackFogColor() {
+        return packFogColor;
     }
 
     public static boolean controlsFogDistance() {

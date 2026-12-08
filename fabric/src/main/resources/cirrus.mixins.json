@@ -17,6 +17,7 @@
     "SkyRendererMixin",
     "SkyRendererCelestialMixin",
     "compat.polytone.ClientFrameTickerMixin",
+    "compat.polytone.DimensionEffectsManagerMixin",
     "compat.polytone.ShaderSourceMixin",
     "compat.polytone.ShaderReloadMixin",
     "compat.polytone.PostChainMixin",

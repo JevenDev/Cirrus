@@ -1,6 +1,7 @@
 package com.jvn.cirrus.mixin;
 
 import com.jvn.cirrus.client.CirrusSky;
+import com.jvn.cirrus.client.compat.fog.FogModCompat;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import net.minecraft.client.Camera;
@@ -17,7 +18,7 @@ public abstract class AirBasedFogEnvironmentMixin {
             target = "Lnet/minecraft/client/Camera;getLookVector()Lorg/joml/Vector3f;"
     ))
     private Vector3f cirrus$useHorizonViewDirection(Camera camera, Operation<Vector3f> original) {
-        return CirrusSky.matchesFogColor(camera, Minecraft.getInstance().level)
+        return !FogModCompat.hasPackFogColor() && CirrusSky.matchesFogColor(camera, Minecraft.getInstance().level)
                 ? CirrusSky.horizonDirection(camera) : original.call(camera);
     }
 }
