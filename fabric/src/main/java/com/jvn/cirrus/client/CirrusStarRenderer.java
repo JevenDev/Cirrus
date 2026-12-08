@@ -9,18 +9,21 @@ import com.jvn.cirrus.client.util.CirrusCelestialTransform;
 import com.jvn.cirrus.client.util.CirrusColors;
 import com.jvn.cirrus.client.util.CirrusShaderUniforms;
 import com.jvn.cirrus.client.render.CirrusUniform;
+import com.mojang.blaze3d.IndexType;
 import com.mojang.blaze3d.PrimitiveTopology;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.ByteBufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.MeshData;
 import com.jvn.cirrus.client.render.CirrusVertexBuffer;
-import java.util.Random;
+import com.mojang.blaze3d.vertex.VertexFormat;
 import net.minecraft.client.multiplayer.ClientLevel;
 import com.jvn.cirrus.client.render.CirrusShader;
 import net.minecraft.util.Mth;
+import net.minecraft.world.level.levelgen.SingleThreadedRandomSource;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
+import org.lwjgl.system.MemoryUtil;
 
 public final class CirrusStarRenderer implements AutoCloseable {
     public static final int MAX_STAR_COUNT = 8000;
@@ -77,8 +80,16 @@ public final class CirrusStarRenderer implements AutoCloseable {
             return;
         }
 
-        prepareStars();
         CirrusShader shader = CirrusShaders.stars();
+        float seconds = (ticks + partialTick) / 20.0F;
+        if (renderShootingStars) {
+            renderShootingStars = prepareShootingEvent(shader, seconds, shootingFrequency);
+        }
+        if (renderStarField) {
+            prepareStarField();
+        } else if (!renderShootingStars) {
+            return;
+        }
         float minimumOpacity = CirrusConfig.STAR_MIN_OPACITY.get().floatValue();
         float maximumOpacity = CirrusConfig.STAR_MAX_OPACITY.get().floatValue();
         float minimumSize = CirrusConfig.STAR_MIN_SIZE.get().floatValue();
@@ -118,48 +129,6 @@ public final class CirrusStarRenderer implements AutoCloseable {
         setColorUniform(shader, "CirrusStarWarmColor", CirrusConfig.STAR_WARM_COLOR.get());
         setColorUniform(shader, "CirrusStarCoolColor", CirrusConfig.STAR_COOL_COLOR.get());
 
-        float shootingMinimumSize = CirrusConfig.SHOOTING_STAR_MIN_SIZE.get().floatValue();
-        float shootingMaximumSize = CirrusConfig.SHOOTING_STAR_MAX_SIZE.get().floatValue();
-        CirrusUniform shootingAppearance = shader.getUniform("CirrusShootingStarAppearance");
-        if (shootingAppearance != null) {
-            shootingAppearance.set(
-                    1.0F,
-                    Math.min(shootingMinimumSize, shootingMaximumSize),
-                    Math.max(shootingMinimumSize, shootingMaximumSize),
-                    CirrusConfig.SHOOTING_STAR_OPACITY.get().floatValue()
-            );
-        }
-
-        float shootingMinimumSpeed = CirrusConfig.SHOOTING_STAR_MIN_SPEED.get().floatValue();
-        float shootingMaximumSpeed = CirrusConfig.SHOOTING_STAR_MAX_SPEED.get().floatValue();
-        CirrusUniform shootingAnimation = shader.getUniform("CirrusShootingStarAnimation");
-        if (shootingAnimation != null) {
-            shootingAnimation.set(
-                    (ticks + partialTick) / 20.0F,
-                    shootingFrequency,
-                    Math.min(shootingMinimumSpeed, shootingMaximumSpeed),
-                    Math.max(shootingMinimumSpeed, shootingMaximumSpeed)
-            );
-        }
-
-        CirrusUniform shootingDynamics = shader.getUniform("CirrusShootingStarDynamics");
-        if (shootingDynamics != null) {
-            shootingDynamics.set(
-                    CirrusConfig.SHOOTING_STAR_SPEED_VARIATION.get().floatValue(),
-                    0.0F
-            );
-        }
-
-        CirrusUniform shootingVisual = shader.getUniform("CirrusShootingStarVisual");
-        if (shootingVisual != null) {
-            shootingVisual.set(
-                    CirrusConfig.SHOOTING_STAR_TRAIL_LENGTH.get().floatValue(),
-                    CirrusConfig.SHOOTING_STAR_BLOOM.get().floatValue(),
-                    CirrusConfig.SHOOTING_STAR_COLOR_VARIATION.get().floatValue(),
-                    CirrusConfig.SHOOTING_STAR_PIXELATED_TRAIL.get() ? 1.0F : 0.0F
-            );
-        }
-
         CirrusUniform renderMode = shader.getUniform("CirrusStarRenderMode");
         if (renderMode != null) {
             renderMode.set(0.0F);
@@ -178,6 +147,7 @@ public final class CirrusStarRenderer implements AutoCloseable {
             if (renderMode != null) {
                 renderMode.set(2.0F);
             }
+            prepareShootingStars();
             shootingStarBuffer.drawWithShader(fixedSkyModelViewMatrix, projectionMatrix, shader);
         }
 
@@ -210,123 +180,208 @@ public final class CirrusStarRenderer implements AutoCloseable {
         );
     }
 
-    private void prepareStars() {
+    private boolean prepareShootingEvent(CirrusShader shader, float seconds, float shootingFrequency) {
+        float speedA = CirrusConfig.SHOOTING_STAR_MIN_SPEED.get().floatValue();
+        float speedB = CirrusConfig.SHOOTING_STAR_MAX_SPEED.get().floatValue();
+        float minSpeed = Math.min(speedA, speedB);
+        float maxSpeed = Math.max(speedA, speedB);
+        CirrusUniform event = shader.getUniform("CirrusShootingEvent");
+        if (event != null) {
+            float interval = 60.0F / Math.max(shootingFrequency, 0.001F);
+            float cursor = seconds / interval + 0.61803398875F;
+            float index = (float)Math.floor(cursor);
+            float elapsed = (cursor - index) * interval;
+            // even the slowest candidate has burned out by this point
+            if (elapsed >= 1.25F / minSpeed) return false;
+            event.set(index, elapsed, 1.0F);
+        }
+        float shootingMinimumSize = CirrusConfig.SHOOTING_STAR_MIN_SIZE.get().floatValue();
+        float shootingMaximumSize = CirrusConfig.SHOOTING_STAR_MAX_SIZE.get().floatValue();
+        CirrusUniform shootingAppearance = shader.getUniform("CirrusShootingStarAppearance");
+        if (shootingAppearance != null) {
+            shootingAppearance.set(
+                    1.0F,
+                    Math.min(shootingMinimumSize, shootingMaximumSize),
+                    Math.max(shootingMinimumSize, shootingMaximumSize),
+                    CirrusConfig.SHOOTING_STAR_OPACITY.get().floatValue()
+            );
+        }
+
+        CirrusUniform shootingAnimation = shader.getUniform("CirrusShootingStarAnimation");
+        if (shootingAnimation != null) {
+            shootingAnimation.set(
+                    seconds,
+                    shootingFrequency,
+                    minSpeed,
+                    maxSpeed
+            );
+        }
+
+        CirrusUniform shootingDynamics = shader.getUniform("CirrusShootingStarDynamics");
+        if (shootingDynamics != null) {
+            shootingDynamics.set(
+                    CirrusConfig.SHOOTING_STAR_SPEED_VARIATION.get().floatValue(),
+                    0.0F
+            );
+        }
+
+        CirrusUniform shootingVisual = shader.getUniform("CirrusShootingStarVisual");
+        if (shootingVisual != null) {
+            shootingVisual.set(
+                    CirrusConfig.SHOOTING_STAR_TRAIL_LENGTH.get().floatValue(),
+                    CirrusConfig.SHOOTING_STAR_BLOOM.get().floatValue(),
+                    CirrusConfig.SHOOTING_STAR_COLOR_VARIATION.get().floatValue(),
+                    CirrusConfig.SHOOTING_STAR_PIXELATED_TRAIL.get() ? 1.0F : 0.0F
+            );
+        }
+
+        return true;
+    }
+
+    private void prepareStarField() {
         if (starBuffer != null) {
-        return;
+            return;
         }
 
-        Random random = new Random(STAR_SEED);
-        ByteBufferBuilder starSourceBuffer = new ByteBufferBuilder(1024);
-        BufferBuilder builder = new BufferBuilder(
-            starSourceBuffer,
-            PrimitiveTopology.QUADS,
-            DefaultVertexFormat.POSITION_TEX_COLOR_NORMAL
-        );
-        for (int index = 0; index < MAX_STAR_COUNT; index++) {
-        float vertical = signedFloat(random);
-        float azimuth = random.nextFloat() * FULL_ROTATION;
-        float horizontal = Mth.sqrt(1.0F - vertical * vertical);
-        Vector3f direction = new Vector3f(
-                horizontal * Mth.cos(azimuth),
-                vertical,
-                horizontal * Mth.sin(azimuth)
-        );
-        Vector3f tangent = Math.abs(vertical) < 0.999F
-                ? new Vector3f(-direction.z, 0.0F, direction.x).normalize()
-                : new Vector3f(1.0F, 0.0F, 0.0F);
-        Vector3f bitangent = new Vector3f(tangent).cross(direction);
-        float rotation = random.nextFloat() * FULL_ROTATION;
-        tangent.mul(Mth.cos(rotation)).add(bitangent.mul(Mth.sin(rotation))).normalize();
-
-        float opacityRandom = random.nextFloat();
-        float sizeRandom = random.nextFloat();
-        float colorRandom = random.nextFloat();
-        float twinklePhase = random.nextFloat();
-        for (float[] corner : CORNERS) {
-            builder.addVertex(
-                            direction.x * CELESTIAL_RADIUS,
-                            direction.y * CELESTIAL_RADIUS,
-                            direction.z * CELESTIAL_RADIUS
-                    )
-                    .setUv(corner[0], corner[1])
-                    .setColor(opacityRandom, sizeRandom, colorRandom, twinklePhase)
-                    .setNormal(tangent.x, tangent.y, tangent.z);
+        VertexFormat format = DefaultVertexFormat.POSITION_TEX_COLOR_NORMAL;
+        int vertexCount = MAX_STAR_COUNT * CORNERS.length;
+        int byteCount = vertexCount * format.getVertexSize();
+        try (var storage = new ByteBufferBuilder(byteCount)) {
+            // one reservation keeps the write pointer valid for the entire field
+            writeStarField(storage.reserve(byteCount), format);
+            var mode = PrimitiveTopology.QUADS;
+            var mesh = new MeshData(storage.build(), new MeshData.DrawState(format, vertexCount,
+                    mode.indexCount(vertexCount), mode, IndexType.least(vertexCount)));
+            starBuffer = new CirrusVertexBuffer();
+            starBuffer.upload(mesh);
         }
-        }
-
-        MeshData mesh = builder.buildOrThrow();
-        starBuffer = new CirrusVertexBuffer();
-        starBuffer.upload(mesh, starSourceBuffer);
-
-        Random shootingRandom = new Random(SHOOTING_STAR_SEED);
-        ByteBufferBuilder shootingStarSourceBuffer = new ByteBufferBuilder(1024);
-        BufferBuilder shootingBuilder = new BufferBuilder(
-            shootingStarSourceBuffer,
-            PrimitiveTopology.QUADS,
-            DefaultVertexFormat.POSITION_TEX_COLOR_NORMAL
-        );
-        for (int index = 0; index < SHOOTING_STAR_CANDIDATE_COUNT; index++) {
-        float vertical = 0.25F + shootingRandom.nextFloat() * 0.70F;
-        float azimuth = shootingRandom.nextFloat() * FULL_ROTATION;
-        float horizontal = Mth.sqrt(1.0F - vertical * vertical);
-        Vector3f direction = new Vector3f(
-                horizontal * Mth.cos(azimuth),
-                vertical,
-                horizontal * Mth.sin(azimuth)
-        );
-        Vector3f tangent = new Vector3f(-direction.z, 0.0F, direction.x).normalize();
-        Vector3f bitangent = new Vector3f(tangent).cross(direction);
-        float rotation = shootingRandom.nextFloat() * FULL_ROTATION;
-        tangent.mul(Mth.cos(rotation)).add(bitangent.mul(Mth.sin(rotation))).normalize();
-
-        float sizeRandom = shootingRandom.nextFloat();
-        float speedRandom = shootingRandom.nextFloat();
-        float colorRandom = shootingRandom.nextFloat();
-        float candidateSlot = index / (float)(SHOOTING_STAR_CANDIDATE_COUNT - 1);
-        for (int segment = 0; segment < SHOOTING_STAR_TRAIL_SEGMENTS; segment++) {
-            float segmentStart = segment / (float)SHOOTING_STAR_TRAIL_SEGMENTS;
-            float segmentEnd = (segment + 1) / (float)SHOOTING_STAR_TRAIL_SEGMENTS;
-            for (float[] corner : CORNERS) {
-                float alongTrail = corner[0] > 0.0F ? segmentEnd : segmentStart;
-                shootingBuilder.addVertex(
-                                direction.x * CELESTIAL_RADIUS,
-                                direction.y * CELESTIAL_RADIUS,
-                                direction.z * CELESTIAL_RADIUS
-                        )
-                        .setUv(alongTrail, corner[1])
-                        .setColor(sizeRandom, speedRandom, colorRandom, candidateSlot)
-                        .setNormal(tangent.x, tangent.y, tangent.z);
-            }
-        }
-        }
-
-        shootingStarBuffer = new CirrusVertexBuffer();
-        shootingStarBuffer.upload(shootingBuilder.buildOrThrow(), shootingStarSourceBuffer);
 
         Vector3f northDirection = new Vector3f(
-            0.0F,
-            NORTH_STAR_Y,
-            NORTH_STAR_Z
+                0.0F,
+                NORTH_STAR_Y,
+                NORTH_STAR_Z
         );
         ByteBufferBuilder northStarSourceBuffer = new ByteBufferBuilder(1024);
         BufferBuilder northBuilder = new BufferBuilder(
-            northStarSourceBuffer,
-            PrimitiveTopology.QUADS,
-            DefaultVertexFormat.POSITION_TEX_COLOR_NORMAL
+                northStarSourceBuffer,
+                PrimitiveTopology.QUADS,
+                DefaultVertexFormat.POSITION_TEX_COLOR_NORMAL
         );
         for (float[] corner : CORNERS) {
-        northBuilder.addVertex(
-                        northDirection.x * CELESTIAL_RADIUS,
-                        northDirection.y * CELESTIAL_RADIUS,
-                        northDirection.z * CELESTIAL_RADIUS
-                )
-                .setUv(corner[0], corner[1])
-                .setColor(1.0F, 1.0F, 0.68F, 0.15F)
-                .setNormal(1.0F, 0.0F, 0.0F);
+            northBuilder.addVertex(
+                            northDirection.x * CELESTIAL_RADIUS,
+                            northDirection.y * CELESTIAL_RADIUS,
+                            northDirection.z * CELESTIAL_RADIUS
+                    )
+                    .setUv(corner[0], corner[1])
+                    .setColor(1.0F, 1.0F, 0.68F, 0.15F)
+                    .setNormal(1.0F, 0.0F, 0.0F);
         }
 
         northStarBuffer = new CirrusVertexBuffer();
         northStarBuffer.upload(northBuilder.buildOrThrow(), northStarSourceBuffer);
+    }
+
+    private static void writeStarField(long vertex, VertexFormat format) {
+        int positionOffset = format.getElement("Position").offset();
+        int uvOffset = format.getElement("UV0").offset();
+        int colorOffset = format.getElement("Color").offset();
+        int normalOffset = format.getElement("Normal").offset();
+        int stride = format.getVertexSize();
+        var random = new SingleThreadedRandomSource(STAR_SEED);
+        Vector3f direction = new Vector3f();
+        Vector3f tangent = new Vector3f();
+        Vector3f bitangent = new Vector3f();
+        for (int index = 0; index < MAX_STAR_COUNT; index++) {
+            float vertical = signedFloat(random);
+            float azimuth = random.nextFloat() * FULL_ROTATION;
+            float horizontal = Mth.sqrt(1.0F - vertical * vertical);
+            direction.set(horizontal * Mth.cos(azimuth), vertical, horizontal * Mth.sin(azimuth));
+            if (Math.abs(vertical) < 0.999F) {
+                tangent.set(-direction.z, 0.0F, direction.x).normalize();
+            } else {
+                tangent.set(1.0F, 0.0F, 0.0F);
+            }
+            bitangent.set(tangent).cross(direction);
+            float rotation = random.nextFloat() * FULL_ROTATION;
+            tangent.mul(Mth.cos(rotation)).add(bitangent.mul(Mth.sin(rotation))).normalize();
+
+            byte opacity = (byte)(random.nextFloat() * 255.0F);
+            byte size = (byte)(random.nextFloat() * 255.0F);
+            byte color = (byte)(random.nextFloat() * 255.0F);
+            byte phase = (byte)(random.nextFloat() * 255.0F);
+            byte normalX = packNormal(tangent.x);
+            byte normalY = packNormal(tangent.y);
+            byte normalZ = packNormal(tangent.z);
+            direction.mul(CELESTIAL_RADIUS);
+            for (float[] corner : CORNERS) {
+                MemoryUtil.memPutFloat(vertex + positionOffset, direction.x);
+                MemoryUtil.memPutFloat(vertex + positionOffset + Float.BYTES, direction.y);
+                MemoryUtil.memPutFloat(vertex + positionOffset + 2 * Float.BYTES, direction.z);
+                MemoryUtil.memPutFloat(vertex + uvOffset, corner[0]);
+                MemoryUtil.memPutFloat(vertex + uvOffset + Float.BYTES, corner[1]);
+                MemoryUtil.memPutByte(vertex + colorOffset, opacity);
+                MemoryUtil.memPutByte(vertex + colorOffset + 1, size);
+                MemoryUtil.memPutByte(vertex + colorOffset + 2, color);
+                MemoryUtil.memPutByte(vertex + colorOffset + 3, phase);
+                MemoryUtil.memPutByte(vertex + normalOffset, normalX);
+                MemoryUtil.memPutByte(vertex + normalOffset + 1, normalY);
+                MemoryUtil.memPutByte(vertex + normalOffset + 2, normalZ);
+                vertex += stride;
+            }
+        }
+    }
+
+    private static byte packNormal(float component) {
+        return (byte)(Mth.clamp(component, -1.0F, 1.0F) * 127.0F);
+    }
+
+    private void prepareShootingStars() {
+        if (shootingStarBuffer != null) return;
+        var shootingRandom = new SingleThreadedRandomSource(SHOOTING_STAR_SEED);
+        ByteBufferBuilder shootingStarSourceBuffer = new ByteBufferBuilder(1024);
+        BufferBuilder shootingBuilder = new BufferBuilder(
+                shootingStarSourceBuffer,
+                PrimitiveTopology.QUADS,
+                DefaultVertexFormat.POSITION_TEX_COLOR_NORMAL
+        );
+        for (int index = 0; index < SHOOTING_STAR_CANDIDATE_COUNT; index++) {
+            float vertical = 0.25F + shootingRandom.nextFloat() * 0.70F;
+            float azimuth = shootingRandom.nextFloat() * FULL_ROTATION;
+            float horizontal = Mth.sqrt(1.0F - vertical * vertical);
+            Vector3f direction = new Vector3f(
+                    horizontal * Mth.cos(azimuth),
+                    vertical,
+                    horizontal * Mth.sin(azimuth)
+            );
+            Vector3f tangent = new Vector3f(-direction.z, 0.0F, direction.x).normalize();
+            Vector3f bitangent = new Vector3f(tangent).cross(direction);
+            float rotation = shootingRandom.nextFloat() * FULL_ROTATION;
+            tangent.mul(Mth.cos(rotation)).add(bitangent.mul(Mth.sin(rotation))).normalize();
+
+            float sizeRandom = shootingRandom.nextFloat();
+            float speedRandom = shootingRandom.nextFloat();
+            float colorRandom = shootingRandom.nextFloat();
+            float candidateSlot = index / (float)(SHOOTING_STAR_CANDIDATE_COUNT - 1);
+            for (int segment = 0; segment < SHOOTING_STAR_TRAIL_SEGMENTS; segment++) {
+                float segmentStart = segment / (float)SHOOTING_STAR_TRAIL_SEGMENTS;
+                float segmentEnd = (segment + 1) / (float)SHOOTING_STAR_TRAIL_SEGMENTS;
+                for (float[] corner : CORNERS) {
+                    float alongTrail = corner[0] > 0.0F ? segmentEnd : segmentStart;
+                    shootingBuilder.addVertex(
+                                    direction.x * CELESTIAL_RADIUS,
+                                    direction.y * CELESTIAL_RADIUS,
+                                    direction.z * CELESTIAL_RADIUS
+                            )
+                            .setUv(alongTrail, corner[1])
+                            .setColor(sizeRandom, speedRandom, colorRandom, candidateSlot)
+                            .setNormal(tangent.x, tangent.y, tangent.z);
+                }
+            }
+        }
+
+        shootingStarBuffer = new CirrusVertexBuffer();
+        shootingStarBuffer.upload(shootingBuilder.buildOrThrow(), shootingStarSourceBuffer);
     }
 
     @Override
