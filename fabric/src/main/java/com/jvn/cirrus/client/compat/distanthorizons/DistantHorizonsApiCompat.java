@@ -1,5 +1,6 @@
 package com.jvn.cirrus.client.compat.distanthorizons;
 
+import com.jvn.cirrus.Cirrus;
 import com.jvn.cirrus.client.render.CirrusRenderContext;
 import com.mojang.renderpearl.api.commands.RenderPass;
 import java.util.Optional;
@@ -134,7 +135,7 @@ public final class DistantHorizonsApiCompat {
         }
 
         if (disableDistantClouds && !Boolean.FALSE.equals(cloudRendering.getApiValue())) {
-            overrideApplied = cloudRendering.setValue(false);
+            overrideApplied = cloudRendering.setValue(false, Cirrus.MOD_ID);
         }
         lastCloudOverrideRequest = disableDistantClouds;
     }
