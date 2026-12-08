@@ -1,7 +1,7 @@
 package com.jvn.cirrus.mixin;
 
 import com.jvn.cirrus.client.CirrusSky;
-import com.jvn.cirrus.config.CirrusConfig;
+import com.jvn.cirrus.client.CirrusEndSkyRenderer;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import net.minecraft.client.Minecraft;
@@ -33,6 +33,6 @@ public abstract class AtmosphericFogEnvironmentMixin {
         boolean bossFog = original.call(overlay);
         ClientLevel level = Minecraft.getInstance().level;
         return bossFog && !(CirrusSky.enabled(level) && Level.END.equals(level.dimension())
-                && (CirrusConfig.END_SKY_ENABLED.get() || CirrusConfig.END_GLASS_ENABLED.get()));
+                && (CirrusEndSkyRenderer.skyEnabled() || CirrusEndSkyRenderer.veilEnabled()));
     }
 }

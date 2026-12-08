@@ -3,6 +3,7 @@ package com.jvn.cirrus.mixin.compat.polytone;
 import com.jvn.cirrus.client.CirrusSky;
 import com.jvn.cirrus.client.render.CirrusRenderContext;
 import com.jvn.cirrus.client.compat.polytone.SunbathingShaderCompat;
+import com.jvn.cirrus.client.compat.shaderpacks.CirrusShaderPackCompat;
 import com.jvn.cirrus.client.util.CirrusCelestialRenderState;
 import com.jvn.cirrus.config.CirrusConfig;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
@@ -59,10 +60,18 @@ public abstract class PostPassMixin {
 
     @Unique
     private void cirrus$updateCelestialUniforms() {
-        CirrusCelestialRenderState.sunDirection(cirrus$sun, 0.0F,
-                CirrusSky.enabled(CirrusRenderContext.level()) && CirrusConfig.SUN_ANGLED_ORBIT.get());
-        CirrusCelestialRenderState.moonDirection(cirrus$moon, 0.0F,
-                CirrusSky.enabled(CirrusRenderContext.level()) && CirrusConfig.MOON_ANGLED_ORBIT.get());
+        if (CirrusShaderPackCompat.disables(CirrusConfig.DISABLE_SUN_ORBIT_WITH_SHADER_PACK)) {
+            cirrus$sun.zero();
+        } else {
+            CirrusCelestialRenderState.sunDirection(cirrus$sun, 0.0F,
+                    CirrusSky.sunOrbitEnabled(CirrusRenderContext.level()));
+        }
+        if (CirrusShaderPackCompat.disables(CirrusConfig.DISABLE_MOON_ORBIT_WITH_SHADER_PACK)) {
+            cirrus$moon.zero();
+        } else {
+            CirrusCelestialRenderState.moonDirection(cirrus$moon, 0.0F,
+                    CirrusSky.moonOrbitEnabled(CirrusRenderContext.level()));
+        }
         try (MemoryStack stack = MemoryStack.stackPush()) {
             Std140Builder builder = Std140Builder.onStack(stack, 32);
             builder.putVec4(cirrus$sun.x, cirrus$sun.y, cirrus$sun.z, 0.0F);

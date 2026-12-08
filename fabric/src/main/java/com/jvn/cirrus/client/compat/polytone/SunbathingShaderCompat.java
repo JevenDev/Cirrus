@@ -26,8 +26,9 @@ public final class SunbathingShaderCompat {
             Cirrus.LOGGER.warn("Could not adapt celestial directions in Sunbathing shader {}", name);
             return source;
         }
-        String replacement = "vec3 dir = cos(" + direction.group(1) + " - PolySunAngle) >= 0.0"
-                + " ? -CirrusSunDirection.xyz : -CirrusMoonDirection.xyz;";
+        String replacement = direction.group() + "\nvec3 cirrusDirection = cos("
+                + direction.group(1) + " - PolySunAngle) >= 0.0 ? -CirrusSunDirection.xyz : -CirrusMoonDirection.xyz;"
+                + "\nif (dot(cirrusDirection, cirrusDirection) > 0.0) dir = cirrusDirection;";
         String adapted = direction.replaceFirst(Matcher.quoteReplacement(replacement));
         int versionEnd = adapted.indexOf('\n') + 1;
         return adapted.substring(0, versionEnd)

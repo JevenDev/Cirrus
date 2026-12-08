@@ -4,7 +4,6 @@ import com.jvn.cirrus.client.CirrusSky;
 import com.jvn.cirrus.client.render.CirrusRenderContext;
 import com.jvn.cirrus.client.util.CirrusCelestialRenderState;
 import com.jvn.cirrus.client.util.CirrusCelestialTransform;
-import com.jvn.cirrus.config.CirrusConfig;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -43,7 +42,7 @@ public abstract class SkyRendererCelestialMixin {
         poses.pushPose();
         try {
             if (CirrusRenderContext.isReady()) {
-                if (CirrusSky.enabled(CirrusRenderContext.level()) && CirrusConfig.SUN_ANGLED_ORBIT.get()) {
+                if (CirrusSky.sunOrbitEnabled(CirrusRenderContext.level())) {
                     CirrusCelestialTransform.bodyOrbitTransform(
                             cirrus$orbit, cirrus$fixedSky, cirrus$sunAngle / Mth.TWO_PI
                     );
@@ -63,7 +62,7 @@ public abstract class SkyRendererCelestialMixin {
         poses.pushPose();
         try {
             if (CirrusRenderContext.isReady()) {
-                if (CirrusSky.enabled(CirrusRenderContext.level()) && CirrusConfig.MOON_ANGLED_ORBIT.get()) {
+                if (CirrusSky.moonOrbitEnabled(CirrusRenderContext.level())) {
                     CirrusCelestialTransform.bodyOrbitTransform(
                             cirrus$orbit, cirrus$fixedSky, cirrus$moonAngle / Mth.TWO_PI
                     );
@@ -87,7 +86,7 @@ public abstract class SkyRendererCelestialMixin {
             value = "INVOKE", target = "Lorg/joml/Matrix4fStack;mul(Lorg/joml/Matrix4fc;)Lorg/joml/Matrix4f;"
     ), index = 0)
     private Matrix4fc cirrus$rotateSunrise(Matrix4fc original) {
-        return CirrusSky.enabled(CirrusRenderContext.level()) && CirrusConfig.SUN_ANGLED_ORBIT.get()
+        return CirrusSky.sunOrbitEnabled(CirrusRenderContext.level())
                 ? cirrus$sunrise : original;
     }
 }
