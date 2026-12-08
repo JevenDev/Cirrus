@@ -89,6 +89,7 @@ public final class CirrusConfig {
     public static final CirrusConfigSpec.IntValue NIGHT_CLOUD_TINT;
     public static final CirrusConfigSpec.BooleanValue CUSTOM_CLOUDS_ENABLED;
     public static final CirrusConfigSpec.BooleanValue SHADER_PACK_WARNINGS_ENABLED;
+    public static final CirrusConfigSpec.BooleanValue VANILLA_CLOUD_WARNING_ENABLED;
     public static final CirrusConfigSpec.BooleanValue DISABLE_ALL_WITH_SHADER_PACK;
     public static final CirrusConfigSpec.BooleanValue DISABLE_CLOUDS_WITH_SHADER_PACK;
     public static final CirrusConfigSpec.BooleanValue DISABLE_SKY_GRADIENTS_WITH_SHADER_PACK;
@@ -252,6 +253,7 @@ public final class CirrusConfig {
         SHADER_PACK_WARNINGS_ENABLED = builder
                 .comment("Show compatibility warnings for incompatible or unknown shader packs.")
                 .define("shaderPackWarningsEnabled", true);
+        VANILLA_CLOUD_WARNING_ENABLED = builder.define("vanillaCloudWarningEnabled", true);
         DISTANT_HORIZONS_COMPATIBILITY = builder
                 .comment("When Distant Horizons is installed, disable its overlapping LOD clouds and keep Cirrus"
                         + " clouds visible when DH turns Minecraft clouds off.")

@@ -1,5 +1,6 @@
 package com.jvn.cirrus;
 
+import com.jvn.cirrus.client.CirrusVanillaCloudWarning;
 import com.jvn.cirrus.client.compat.shaderpacks.CirrusShaderPackPrompt;
 import com.jvn.cirrus.config.CirrusConfig;
 import com.mojang.logging.LogUtils;
@@ -22,6 +23,7 @@ public final class Cirrus {
         if (INITIALIZED.compareAndSet(false, true)) {
             CirrusConfig.SPEC.load(Platform.getConfigFolder().resolve("cirrus-client.json"));
             CirrusShaderPackPrompt.init();
+            CirrusVanillaCloudWarning.init();
         }
     }
 

@@ -47,6 +47,9 @@ public final class CirrusConfigScreen {
                 .name(text("cirrus.config.category.clouds"))
                 .tooltip(text("cirrus.config.category.clouds.description"))
                 .option(booleanOption("cirrus.config.clouds.enabled", CirrusConfig.CUSTOM_CLOUDS_ENABLED))
+                .option(booleanOption(
+                        "cirrus.config.clouds.vanillaCloudWarningEnabled", CirrusConfig.VANILLA_CLOUD_WARNING_ENABLED
+                ))
                 .group(OptionGroup.createBuilder()
                         .name(text("cirrus.config.group.cloudGeneral"))
                         .option(integerOption(
