@@ -19,6 +19,7 @@ layout(std140) uniform CirrusParams {
     vec3 CirrusStarBaseColor;
     vec3 CirrusStarWarmColor;
     vec3 CirrusStarCoolColor;
+    vec3 CirrusShootingEvent;
 };
 
 
