@@ -1,6 +1,7 @@
 package com.jvn.cirrus.client;
 
 import com.jvn.cirrus.client.compat.distanthorizons.DistantHorizonsCompat;
+import com.jvn.cirrus.client.compat.shaderpacks.CirrusShaderPackCompat;
 import com.jvn.cirrus.config.CirrusConfig;
 import net.minecraft.client.Camera;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -18,12 +19,29 @@ public final class CirrusSky {
     }
 
     public static boolean enabled(ClientLevel level) {
-        return level != null && CirrusCloudDimensions.skyEnabled(level.dimension().identifier());
+        return level != null && CirrusCloudDimensions.skyEnabled(level.dimension().identifier())
+                && !CirrusShaderPackCompat.disablesAllEffects();
+    }
+
+    public static boolean gradientsEnabled() {
+        return CirrusConfig.SKY_GRADIENTS_ENABLED.get()
+                && !CirrusShaderPackCompat.disables(CirrusConfig.DISABLE_SKY_GRADIENTS_WITH_SHADER_PACK);
+    }
+
+    public static boolean sunOrbitEnabled(ClientLevel level) {
+        return CirrusConfig.SUN_ANGLED_ORBIT.get() && enabled(level)
+                && !CirrusShaderPackCompat.disables(CirrusConfig.DISABLE_SUN_ORBIT_WITH_SHADER_PACK);
+    }
+
+    public static boolean moonOrbitEnabled(ClientLevel level) {
+        return CirrusConfig.MOON_ANGLED_ORBIT.get() && enabled(level)
+                && !CirrusShaderPackCompat.disables(CirrusConfig.DISABLE_MOON_ORBIT_WITH_SHADER_PACK);
     }
 
     public static boolean matchesFog(Camera camera, ClientLevel level) {
         return enabled(level)
                 && CirrusConfig.FOG_USES_HORIZON_COLOR.get()
+                && !CirrusShaderPackCompat.disables(CirrusConfig.DISABLE_HORIZON_FOG_WITH_SHADER_PACK)
                 && CirrusConfig.SKY_GRADIENTS_ENABLED.get()
                 && camera.getFluidInCamera() == FogType.NONE
                 && Level.OVERWORLD.equals(level.dimension())

@@ -1,6 +1,7 @@
 package com.jvn.cirrus.client;
 
 import com.jvn.cirrus.config.CirrusConfig;
+import com.jvn.cirrus.client.compat.shaderpacks.CirrusShaderPackCompat;
 import com.jvn.cirrus.platform.CirrusTimeAccess;
 import com.jvn.cirrus.client.util.CirrusEasing;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -40,6 +41,10 @@ public final class CirrusTimeTransition {
 
         long actualDayTime = level.getDefaultClockTime();
         long gameTime = level.getGameTime();
+        if (CirrusShaderPackCompat.disables(CirrusConfig.DISABLE_TIME_TRANSITIONS_WITH_SHADER_PACK)) {
+            reset(level, actualDayTime, gameTime);
+            return;
+        }
         long now = System.nanoTime();
         if (!CirrusConfig.SMOOTH_TIME_TRANSITIONS.get() || trackedLevel != level
                 || dayCycleTicks != CirrusDayCycle.periodTicks(level)) {
@@ -89,6 +94,7 @@ public final class CirrusTimeTransition {
                 || trackedLevel != level
                 || dayCycleTicks != CirrusDayCycle.periodTicks(level)
                 || !CirrusConfig.SMOOTH_TIME_TRANSITIONS.get()
+                || CirrusShaderPackCompat.disables(CirrusConfig.DISABLE_TIME_TRANSITIONS_WITH_SHADER_PACK)
                 || level.dimensionType().hasFixedTime()) {
             awaitingInitialTime = false;
             reset(level, actualDayTime, gameTime);
@@ -120,6 +126,7 @@ public final class CirrusTimeTransition {
         return level != null
                 && trackedLevel == level
                 && CirrusConfig.SMOOTH_TIME_TRANSITIONS.get()
+                && !CirrusShaderPackCompat.disables(CirrusConfig.DISABLE_TIME_TRANSITIONS_WITH_SHADER_PACK)
                 && !level.dimensionType().hasFixedTime();
     }
 
