@@ -76,6 +76,7 @@ public final class CirrusCloudRenderer implements AutoCloseable {
     private final LayerMesh lowerMesh = new LayerMesh();
     private final LayerMesh upperMesh = new LayerMesh();
     private final LayerMesh topMesh = new LayerMesh();
+    private final LayerMesh[] layers = {lowerMesh, upperMesh, topMesh};
     private DynamicTexture shaderPackWeatherTexture;
     private int[] baseCloudPixels;
     private int cloudTextureWidth;
@@ -501,13 +502,7 @@ public final class CirrusCloudRenderer implements AutoCloseable {
         double sampleZ = sampleZ(definition, cameraSampleZ);
         int anchorX = Mth.floor(sampleX / TILE_SIZE) * TILE_SIZE;
         int anchorZ = Mth.floor(sampleZ / TILE_SIZE) * TILE_SIZE;
-        if (mesh.buffer != null
-                && mesh.cachedLevel == level
-                && mesh.cachedDistanceChunks == distanceChunks
-                && mesh.cachedDetailedRadiusChunks == detailedRadiusChunks
-                && mesh.cachedStyle == style
-                && mesh.cachedShaderPackDistanceFade == shaderPackDistanceFade
-                && mesh.cachedUseTextureOffset == useTextureOffset
+        if (mesh.matches(level, distanceChunks, detailedRadiusChunks, style, shaderPackDistanceFade, useTextureOffset)
                 && (useTextureOffset || mesh.cachedAnchorX == anchorX && mesh.cachedAnchorZ == anchorZ)) {
             mesh.cachedAnchorX = anchorX;
             mesh.cachedAnchorZ = anchorZ;
@@ -515,16 +510,27 @@ public final class CirrusCloudRenderer implements AutoCloseable {
         }
 
         mesh.closeBuffer();
-        MeshData builtMesh = buildMesh(
-                distanceChunks,
-                detailedRadiusChunks,
-                useTextureOffset ? 0 : anchorX,
-                useTextureOffset ? 0 : anchorZ,
-                style,
-                shaderPackDistanceFade
-        );
-        mesh.buffer = new CirrusVertexBuffer();
-        mesh.buffer.upload(builtMesh);
+        if (useTextureOffset) {
+            // the shader supplies each layer's anchor, so matching layers have identical vertices
+            for (LayerMesh other : layers) {
+                if (other.matches(level, distanceChunks, detailedRadiusChunks, style, shaderPackDistanceFade, true)) {
+                    mesh.buffer = other.buffer;
+                    break;
+                }
+            }
+        }
+        if (mesh.buffer == null) {
+            MeshData builtMesh = buildMesh(
+                    distanceChunks,
+                    detailedRadiusChunks,
+                    useTextureOffset ? 0 : anchorX,
+                    useTextureOffset ? 0 : anchorZ,
+                    style,
+                    shaderPackDistanceFade
+            );
+            mesh.buffer = new CirrusVertexBuffer();
+            mesh.buffer.upload(builtMesh);
+        }
         mesh.cachedLevel = level;
         mesh.cachedDistanceChunks = distanceChunks;
         mesh.cachedDetailedRadiusChunks = detailedRadiusChunks;
@@ -1173,7 +1179,7 @@ public final class CirrusCloudRenderer implements AutoCloseable {
         }
     }
 
-    private static final class LayerMesh {
+    private final class LayerMesh {
         private CirrusVertexBuffer buffer;
         private ClientLevel cachedLevel;
         private int cachedDistanceChunks = -1;
@@ -1183,6 +1189,13 @@ public final class CirrusCloudRenderer implements AutoCloseable {
         private boolean cachedUseTextureOffset;
         private int cachedAnchorX = Integer.MIN_VALUE;
         private int cachedAnchorZ = Integer.MIN_VALUE;
+
+        private boolean matches(ClientLevel level, int distance, int detail, CirrusConfig.CloudStyle style,
+                                boolean distanceFade, boolean textureOffset) {
+            return buffer != null && cachedLevel == level && cachedDistanceChunks == distance
+                    && cachedDetailedRadiusChunks == detail && cachedStyle == style
+                    && cachedShaderPackDistanceFade == distanceFade && cachedUseTextureOffset == textureOffset;
+        }
 
         private void setTextureOffset(CirrusShader shader) {
             CirrusShaderUniforms.setUniform(
@@ -1205,10 +1218,13 @@ public final class CirrusCloudRenderer implements AutoCloseable {
         }
 
         private void closeBuffer() {
-            if (buffer != null) {
-                buffer.close();
-                buffer = null;
+            CirrusVertexBuffer released = buffer;
+            if (released == null) return;
+            buffer = null;
+            for (LayerMesh other : layers) {
+                if (other.buffer == released) return;
             }
+            released.close();
         }
     }
 }
