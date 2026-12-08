@@ -2,6 +2,7 @@ package com.jvn.cirrus.client.compat.distanthorizons;
 
 import com.jvn.cirrus.Cirrus;
 import com.seibel.distanthorizons.api.DhApi;
+import com.seibel.distanthorizons.api.enums.config.EDhApiDepthDirection;
 import com.seibel.distanthorizons.api.interfaces.config.IDhApiConfig;
 import com.seibel.distanthorizons.api.interfaces.config.IDhApiConfigValue;
 import com.seibel.distanthorizons.api.methods.events.DhApiEventRegister;
@@ -45,9 +46,9 @@ public final class DistantHorizonsApiCompat {
             params.dhProjectionMatrix.putValuesInArray(DH_PROJECTION_MATRIX_VALUES);
             int drawFramebuffer = GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING);
             int readFramebuffer = GL11.glGetInteger(GL30.GL_READ_FRAMEBUFFER_BINDING);
-            renderingClouds = true;
             // DH can use reversed depth even when Minecraft uses forward depth
-            renderingWithReversedDepth = params.dhProjectionMatrix.m22 >= 0.0F;
+            renderingWithReversedDepth = params.renderDefinition.getDepthDirection() == EDhApiDepthDirection.REVERSE_Z;
+            renderingClouds = true;
             try {
                 cloudCallbackInvoked = true;
                 callback.accept(DH_PROJECTION_MATRIX_VALUES);
