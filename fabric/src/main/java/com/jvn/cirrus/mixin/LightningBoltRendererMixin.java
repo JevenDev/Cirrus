@@ -3,6 +3,7 @@ package com.jvn.cirrus.mixin;
 import com.jvn.cirrus.client.CirrusCloudAttachment;
 import com.jvn.cirrus.client.CirrusLightningRenderStateAccess;
 import com.jvn.cirrus.client.CirrusLightningRenderer;
+import com.jvn.cirrus.client.compat.shaderpacks.CirrusShaderPackCompat;
 import com.jvn.cirrus.config.CirrusConfig;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.renderer.SubmitNodeCollector;
@@ -38,7 +39,8 @@ public abstract class LightningBoltRendererMixin {
             CameraRenderState cameraState,
             CallbackInfo ci
     ) {
-        if (!CirrusConfig.CUSTOM_LIGHTNING_ENABLED.get()) {
+        if (!CirrusConfig.CUSTOM_LIGHTNING_ENABLED.get()
+                || CirrusShaderPackCompat.disables(CirrusConfig.DISABLE_LIGHTNING_WITH_SHADER_PACK)) {
             return;
         }
 

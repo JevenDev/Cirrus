@@ -1,5 +1,7 @@
 package com.jvn.cirrus.client;
 
+import com.jvn.cirrus.client.compat.shaderpacks.CirrusShaderPackCompat;
+import com.jvn.cirrus.config.CirrusConfig;
 import com.jvn.cirrus.client.util.CirrusSkyDome;
 import com.jvn.cirrus.client.util.CirrusShaderUniforms;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -29,7 +31,8 @@ public final class CirrusLightningSkyRenderer implements AutoCloseable {
             float partialTick,
             Camera camera
     ) {
-        if (!CirrusSky.enabled(level) || Minecraft.getInstance().options.hideLightningFlash().get()) {
+        if (!CirrusSky.enabled(level) || Minecraft.getInstance().options.hideLightningFlash().get()
+                || CirrusShaderPackCompat.disables(CirrusConfig.DISABLE_LIGHTNING_WITH_SHADER_PACK)) {
             return;
         }
 
