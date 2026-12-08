@@ -68,6 +68,7 @@ tasks.named('processResources', ProcessResources).configure {
             mod_issue_tracker      : rootProject.mod_issue_tracker,
             architectury_version   : rootProject.architectury_version,
             yacl_version           : rootProject.yacl_version,
+            distant_horizons_min_version: rootProject.distant_horizons_min_version,
     ]
     inputs.properties replaceProperties
 

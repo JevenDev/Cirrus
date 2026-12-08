@@ -1,5 +1,6 @@
 package com.jvn.cirrus.client.compat.distanthorizons;
 
+import com.jvn.cirrus.Cirrus;
 import com.seibel.distanthorizons.api.DhApi;
 import com.seibel.distanthorizons.api.interfaces.config.IDhApiConfig;
 import com.seibel.distanthorizons.api.interfaces.config.IDhApiConfigValue;
@@ -121,7 +122,7 @@ public final class DistantHorizonsApiCompat {
         }
 
         if (disableDistantClouds && !Boolean.FALSE.equals(cloudRendering.getApiValue())) {
-            overrideApplied = cloudRendering.setValue(false);
+            overrideApplied = cloudRendering.setValue(false, Cirrus.MOD_ID);
         }
         lastCloudOverrideRequest = disableDistantClouds;
     }

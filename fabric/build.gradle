@@ -60,6 +60,7 @@ tasks.named('processResources', ProcessResources).configure {
             mod_display_url       : rootProject.mod_display_url,
             mod_issue_tracker     : rootProject.mod_issue_tracker,
             mod_package           : rootProject.maven_group,
+            distant_horizons_min_version: rootProject.distant_horizons_min_version,
     ]
     inputs.properties replaceProperties
 

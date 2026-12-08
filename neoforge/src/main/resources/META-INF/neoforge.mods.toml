@@ -45,7 +45,7 @@ side="CLIENT"
 [[dependencies."${mod_id}"]]
 modId="distanthorizons"
 type="optional"
-versionRange="[2.3.0,)"
+versionRange="[${distant_horizons_min_version},)"
 ordering="AFTER"
 side="CLIENT"
 
