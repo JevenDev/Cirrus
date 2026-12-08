@@ -117,7 +117,8 @@ public final class CirrusShaders {
             uniform("CirrusStarCustomColors", 1, 0.0F),
             uniform("CirrusStarBaseColor", 3, 237.0F / 255.0F, 246.0F / 255.0F, 1.0F),
             uniform("CirrusStarWarmColor", 3, 1.0F, 209.0F / 255.0F, 171.0F / 255.0F),
-            uniform("CirrusStarCoolColor", 3, 168.0F / 255.0F, 0.8F, 1.0F)
+            uniform("CirrusStarCoolColor", 3, 168.0F / 255.0F, 0.8F, 1.0F),
+            uniform("CirrusShootingEvent", 3, 0.0F, 0.0F, 0.0F)
     );
     private static final CirrusShader END_SKY = new CirrusShader(
             "cirrus_end_sky",
