@@ -5,6 +5,7 @@ import com.jvn.cirrus.client.CirrusCloudMode;
 import com.jvn.cirrus.client.CirrusSkyPalette;
 import com.jvn.cirrus.client.compat.distanthorizons.DistantHorizonsCompat;
 import com.jvn.cirrus.client.compat.fog.FogModCompat;
+import com.jvn.cirrus.client.compat.fog.PolytoneFogCompat;
 import com.jvn.cirrus.client.render.CirrusRenderContext;
 import com.jvn.cirrus.config.CirrusConfig;
 import com.jvn.cirrus.client.util.CirrusCelestialTransform;
@@ -33,7 +34,21 @@ public abstract class FogRendererMixin {
     private float cirrus$terrainFadeStrength;
     private float cirrus$farPlaneDistance;
 
-    @Inject(method = "computeFogColor", at = @At("RETURN"), cancellable = true, order = 2000)
+    @Inject(method = "computeFogColor", at = @At("HEAD"))
+    private void cirrus$beginFogColor(
+            Camera camera,
+            float partialTick,
+            ClientLevel level,
+            int renderDistanceChunks,
+            float darkenWorldAmount,
+            Vector4f fogColor,
+            CallbackInfo ci
+    ) {
+        FogModCompat.beginFogColor(CirrusSky.matchesFogColor(camera, level)
+                && PolytoneFogCompat.overridesFogColor(level, camera.position()));
+    }
+
+    @Inject(method = "computeFogColor", at = @At("RETURN"), order = 2000)
     private void cirrus$useHorizonFogColor(
             Camera camera,
             float partialTick,
@@ -43,9 +58,11 @@ public abstract class FogRendererMixin {
             Vector4f fogColor,
             CallbackInfo ci
     ) {
+        boolean packFogColor = FogModCompat.hasPackFogColor();
+        FogModCompat.beginFogColor(false);
         cirrus$terrainFadeStrength = 0.0F;
         cirrus$farPlaneDistance = renderDistanceChunks * 16.0F;
-        if (!CirrusSky.matchesFog(camera, level)) {
+        if (packFogColor || !CirrusSky.matchesFog(camera, level)) {
             return;
         }
 
@@ -93,8 +110,7 @@ public abstract class FogRendererMixin {
     ) {
         Minecraft minecraft = Minecraft.getInstance();
         FogData fogData = cir.getReturnValue();
-        fogData.renderDistanceStart =
-                cirrus$softenTerrainFogTransition(fogData.renderDistanceStart);
+        cirrus$softenTerrainFogTransition(fogData);
         if (!CirrusCloudMode.isActive(minecraft.options.getCloudStatus())
                 || camera.getFluidInCamera() != FogType.NONE
                 || CirrusSky.hasVisibilityEffect(camera)
@@ -105,15 +121,17 @@ public abstract class FogRendererMixin {
         fogData.cloudEnd = DistantHorizonsCompat.cloudRenderDistanceChunks() * 16.0F;
     }
 
-    private float cirrus$softenTerrainFogTransition(float vanillaStart) {
-        if (FogModCompat.controlsFogDistance()) {
-            return vanillaStart;
-        }
-        if (cirrus$terrainFadeStrength < 0.002F) {
-            return vanillaStart;
+    private void cirrus$softenTerrainFogTransition(FogData fogData) {
+        if (FogModCompat.controlsFogDistance() || cirrus$terrainFadeStrength < 0.002F) {
+            return;
         }
 
-        float vanillaFadeDistance = cirrus$farPlaneDistance - vanillaStart;
+        // keep fog distances set by other mods
+        float vanillaFadeDistance = Mth.clamp(cirrus$farPlaneDistance / 10.0F, 4.0F, 64.0F);
+        if (fogData.renderDistanceStart != cirrus$farPlaneDistance - vanillaFadeDistance
+                || fogData.renderDistanceEnd != cirrus$farPlaneDistance) {
+            return;
+        }
         float matchedFadeDistance = Math.max(
                 vanillaFadeDistance,
                 cirrus$farPlaneDistance * MATCHED_TERRAIN_FADE_FRACTION
@@ -123,7 +141,7 @@ public abstract class FogRendererMixin {
                 vanillaFadeDistance,
                 matchedFadeDistance
         );
-        return Math.max(0.0F, cirrus$farPlaneDistance - fadeDistance);
+        fogData.renderDistanceStart = Math.max(0.0F, cirrus$farPlaneDistance - fadeDistance);
     }
 
     private static void applyHorizonColorCorrection(
