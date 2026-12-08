@@ -1,5 +1,7 @@
 package com.jvn.cirrus.mixin;
 
+import com.jvn.cirrus.client.compat.shaderpacks.CirrusShaderPackCompat;
+import com.jvn.cirrus.config.CirrusConfig;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.LightningBolt;
 import net.minecraft.world.phys.Vec3;
@@ -15,6 +17,9 @@ public abstract class LightningBoltMixin {
             double vanillaDistanceSquared,
             CallbackInfoReturnable<Boolean> cir
     ) {
+        if (CirrusShaderPackCompat.disables(CirrusConfig.DISABLE_LIGHTNING_WITH_SHADER_PACK)) {
+            return;
+        }
         Minecraft minecraft = Minecraft.getInstance();
         Vec3 cameraPosition = minecraft.gameRenderer.getMainCamera().position();
         LightningBolt lightning = (LightningBolt)(Object)this;
