@@ -1,5 +1,6 @@
 package com.jvn.cirrus.client.compat.distanthorizons;
 
+import com.jvn.cirrus.Cirrus;
 import com.mojang.blaze3d.opengl.DirectStateAccess;
 import com.mojang.blaze3d.opengl.GlTexture;
 import com.mojang.blaze3d.opengl.GlTextureView;
@@ -8,6 +9,7 @@ import com.mojang.blaze3d.textures.GpuTexture;
 import com.mojang.blaze3d.textures.GpuTextureView;
 import com.mojang.blaze3d.textures.TextureFormat;
 import com.seibel.distanthorizons.api.DhApi;
+import com.seibel.distanthorizons.api.enums.config.EDhApiDepthDirection;
 import com.seibel.distanthorizons.api.enums.config.EDhApiRenderingEngine;
 import com.seibel.distanthorizons.api.interfaces.config.IDhApiConfig;
 import com.seibel.distanthorizons.api.interfaces.config.IDhApiConfigValue;
@@ -79,7 +81,7 @@ public final class DistantHorizonsApiCompat {
                     RenderSystem.outputDepthTextureOverride = target.depthView;
                 }
                 // DH can use reversed depth even when Minecraft uses forward depth
-                renderingWithReversedDepth = params.dhProjectionMatrix.m22 >= 0.0F;
+                renderingWithReversedDepth = params.renderDefinition.getDepthDirection() == EDhApiDepthDirection.REVERSE_Z;
                 try {
                     cloudCallbackInvoked = true;
                     callback.accept(DH_PROJECTION_MATRIX_VALUES);
@@ -154,7 +156,7 @@ public final class DistantHorizonsApiCompat {
         }
 
         if (disableDistantClouds && !Boolean.FALSE.equals(cloudRendering.getApiValue())) {
-            overrideApplied = cloudRendering.setValue(false);
+            overrideApplied = cloudRendering.setValue(false, Cirrus.MOD_ID);
         }
         lastCloudOverrideRequest = disableDistantClouds;
     }

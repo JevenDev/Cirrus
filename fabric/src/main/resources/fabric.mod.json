@@ -32,9 +32,12 @@
     "java": ">=21",
     "yet_another_config_lib_v3": ">=3.8.1"
   },
+  "breaks": {
+    "distanthorizons": "<${distant_horizons_min_version}"
+  },
   "suggests": {
     "modmenu": ">=${modmenu_version}",
-    "distanthorizons": "*",
+    "distanthorizons": ">=${distant_horizons_min_version}",
     "where_winds_blow": "*"
   }
 }
