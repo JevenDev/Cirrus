@@ -10,8 +10,17 @@ public final class FogModCompat {
             BETTER_FOG_LOADED || IMB11_FOG_LOADED || FabricLoader.getInstance().isModLoaded("simplefog");
     private static final boolean POLYTONE_FOG_INTEGRATION_SUPPORTED =
             IMB11_FOG_LOADED && hasLegacyPolytoneBiomeManager();
+    private static boolean packFogColor;
 
     private FogModCompat() {
+    }
+
+    public static void beginFogColor(boolean hasPackFogColor) {
+        packFogColor = hasPackFogColor;
+    }
+
+    public static boolean hasPackFogColor() {
+        return packFogColor;
     }
 
     public static boolean controlsFogDistance() {
