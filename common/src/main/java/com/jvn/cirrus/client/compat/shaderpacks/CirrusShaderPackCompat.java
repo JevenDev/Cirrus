@@ -1,6 +1,8 @@
 package com.jvn.cirrus.client.compat.shaderpacks;
 
 import com.jvn.cirrus.Cirrus;
+import com.jvn.cirrus.config.CirrusConfig;
+import com.jvn.cirrus.config.CirrusConfigSpec;
 import dev.architectury.platform.Platform;
 
 import java.io.IOException;
@@ -35,7 +37,38 @@ public final class CirrusShaderPackCompat {
     private static final AtomicBoolean INVOCATION_WARNING_LOGGED = new AtomicBoolean();
     private static final AtomicBoolean SETTINGS_WARNING_LOGGED = new AtomicBoolean();
 
+    private static boolean renderingFrame;
+    private static Boolean frameShaderPackInUse;
+
     private CirrusShaderPackCompat() {
+    }
+
+    public static void beginFrame() {
+        renderingFrame = true;
+        frameShaderPackInUse = null;
+    }
+
+    public static void endFrame() {
+        renderingFrame = false;
+    }
+
+    public static boolean disablesAllEffects() {
+        return CirrusConfig.DISABLE_ALL_WITH_SHADER_PACK.get() && shaderPackInUseThisFrame();
+    }
+
+    public static boolean disables(CirrusConfigSpec.BooleanValue effectOverride) {
+        return (CirrusConfig.DISABLE_ALL_WITH_SHADER_PACK.get() || effectOverride.get())
+                && shaderPackInUseThisFrame();
+    }
+
+    private static boolean shaderPackInUseThisFrame() {
+        if (!renderingFrame) {
+            return isShaderPackInUse();
+        }
+        if (frameShaderPackInUse == null) {
+            frameShaderPackInUse = isShaderPackInUse();
+        }
+        return frameShaderPackInUse;
     }
 
     public static boolean isShaderPackInUse() {

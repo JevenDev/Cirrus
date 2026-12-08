@@ -2,6 +2,7 @@ package com.jvn.cirrus.client;
 
 import com.jvn.cirrus.Cirrus;
 import com.jvn.cirrus.config.CirrusConfig;
+import com.jvn.cirrus.client.compat.shaderpacks.CirrusShaderPackCompat;
 import com.jvn.cirrus.client.util.CirrusSkyDome;
 import com.jvn.cirrus.client.util.CirrusEndGlassMesh;
 import com.jvn.cirrus.client.util.CirrusShaderUniforms;
@@ -67,14 +68,24 @@ public final class CirrusEndSkyRenderer implements AutoCloseable {
         lastFightTick = Integer.MIN_VALUE;
     }
 
+    public static boolean skyEnabled() {
+        return CirrusConfig.END_SKY_ENABLED.get()
+                && !CirrusShaderPackCompat.disables(CirrusConfig.DISABLE_END_SKY_WITH_SHADER_PACK);
+    }
+
+    public static boolean veilEnabled() {
+        return CirrusConfig.END_GLASS_ENABLED.get()
+                && !CirrusShaderPackCompat.disables(CirrusConfig.DISABLE_END_VEIL_WITH_SHADER_PACK);
+    }
+
     public void render(
             Matrix4f frustumMatrix,
             Matrix4f projectionMatrix,
             float partialTick,
             int ticks
     ) {
-        boolean customSky = CirrusConfig.END_SKY_ENABLED.get();
-        boolean glass = CirrusConfig.END_GLASS_ENABLED.get();
+        boolean customSky = skyEnabled();
+        boolean glass = veilEnabled();
         if (!customSky && !glass) {
             return;
         }
@@ -131,10 +142,10 @@ public final class CirrusEndSkyRenderer implements AutoCloseable {
     }
 
     private void configureSky(ShaderInstance shader, float ticks) {
-        boolean glass = CirrusConfig.END_GLASS_ENABLED.get() && veil != null;
+        boolean glass = veilEnabled() && veil != null;
         CirrusShaderUniforms.setUniform(shader, "CirrusEndFlash", 0.0F);
         CirrusShaderUniforms.setUniform(shader, "CirrusEndBeamPass", 0.0F);
-        CirrusShaderUniforms.setUniform(shader, "CirrusEndSkyEnabled", CirrusConfig.END_SKY_ENABLED.get());
+        CirrusShaderUniforms.setUniform(shader, "CirrusEndSkyEnabled", skyEnabled());
         CirrusShaderUniforms.setUniform(shader, "CirrusEndShatter", glass ? veil.shatter(ticks) : 0.0F);
         CirrusShaderUniforms.setUniform(shader, "CirrusEndCharge", glass ? veil.charge(ticks) : 0.0F);
         CirrusShaderUniforms.setUniform(

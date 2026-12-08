@@ -1,5 +1,6 @@
 package com.jvn.cirrus.client.compat.distanthorizons;
 
+import com.jvn.cirrus.client.CirrusCloudMode;
 import com.jvn.cirrus.config.CirrusConfig;
 import dev.architectury.platform.Platform;
 
@@ -37,7 +38,7 @@ public final class DistantHorizonsCompat {
         boolean compatibilityEnabled =
                 LOADED && CirrusConfig.DISTANT_HORIZONS_COMPATIBILITY.get();
         prioritizeCirrusClouds =
-                compatibilityEnabled && CirrusConfig.CUSTOM_CLOUDS_ENABLED.get();
+                compatibilityEnabled && CirrusCloudMode.isEnabled();
         if (!LOADED) {
             effectiveCloudRenderDistance = configuredDistance;
             return;

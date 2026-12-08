@@ -29,8 +29,9 @@ public final class SunbathingShaderCompat {
             return source;
         }
         // legacy Sunbathing assumes opposing bodies on the vanilla orbit
-        String replacement = "vec3 dir = cos(" + direction.group(1) + " - PolySunAngle) >= 0.0"
-                + " ? -CirrusSunDirection : -CirrusMoonDirection;";
+        String replacement = direction.group() + "\nvec3 cirrusDirection = cos("
+                + direction.group(1) + " - PolySunAngle) >= 0.0 ? -CirrusSunDirection : -CirrusMoonDirection;"
+                + "\nif (dot(cirrusDirection, cirrusDirection) > 0.0) dir = cirrusDirection;";
         String adapted = direction.replaceFirst(Matcher.quoteReplacement(replacement));
         return SUN_ANGLE.matcher(adapted).replaceFirst(Matcher.quoteReplacement(
                 "uniform float PolySunAngle;\nuniform vec3 CirrusSunDirection;\nuniform vec3 CirrusMoonDirection;"

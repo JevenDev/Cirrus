@@ -3,7 +3,6 @@ package com.jvn.cirrus.mixin;
 import com.jvn.cirrus.client.CirrusSky;
 import com.jvn.cirrus.client.util.CirrusCelestialTransform;
 import com.jvn.cirrus.client.util.CirrusCelestialRenderState;
-import com.jvn.cirrus.config.CirrusConfig;
 import net.minecraft.client.Camera;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.LevelRenderer;
@@ -41,8 +40,8 @@ public abstract class LevelRendererCelestialMixin {
             return;
         }
         float timeOfDay = level.getTimeOfDay(partialTick);
-        cirrus$sunAngledOrbit = CirrusSky.enabled(level) && CirrusConfig.SUN_ANGLED_ORBIT.get();
-        cirrus$moonAngledOrbit = CirrusSky.enabled(level) && CirrusConfig.MOON_ANGLED_ORBIT.get();
+        cirrus$sunAngledOrbit = CirrusSky.sunOrbitEnabled(level);
+        cirrus$moonAngledOrbit = CirrusSky.moonOrbitEnabled(level);
         CirrusCelestialTransform.sunriseModelView(
                 cirrus$sunriseModelView,
                 frustumMatrix,

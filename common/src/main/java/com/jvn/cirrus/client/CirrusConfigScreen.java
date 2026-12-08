@@ -825,6 +825,25 @@ public final class CirrusConfigScreen {
                         ))
                         .build())
                 .group(OptionGroup.createBuilder()
+                        .name(text("cirrus.config.group.shaderPackOverrides"))
+                        .option(booleanOption(
+                                "cirrus.config.shaderPackOverrides.all", CirrusConfig.DISABLE_ALL_WITH_SHADER_PACK
+                        ))
+                        .option(shaderOverrideOption("clouds", CirrusConfig.DISABLE_CLOUDS_WITH_SHADER_PACK))
+                        .option(shaderOverrideOption("skyGradients", CirrusConfig.DISABLE_SKY_GRADIENTS_WITH_SHADER_PACK))
+                        .option(shaderOverrideOption("horizonFog", CirrusConfig.DISABLE_HORIZON_FOG_WITH_SHADER_PACK))
+                        .option(shaderOverrideOption("sunOrbit", CirrusConfig.DISABLE_SUN_ORBIT_WITH_SHADER_PACK))
+                        .option(shaderOverrideOption("moonOrbit", CirrusConfig.DISABLE_MOON_ORBIT_WITH_SHADER_PACK))
+                        .option(shaderOverrideOption("stars", CirrusConfig.DISABLE_STARS_WITH_SHADER_PACK))
+                        .option(shaderOverrideOption("shootingStars", CirrusConfig.DISABLE_SHOOTING_STARS_WITH_SHADER_PACK))
+                        .option(shaderOverrideOption("milkyWay", CirrusConfig.DISABLE_MILKY_WAY_WITH_SHADER_PACK))
+                        .option(shaderOverrideOption("aurora", CirrusConfig.DISABLE_AURORA_WITH_SHADER_PACK))
+                        .option(shaderOverrideOption("lightning", CirrusConfig.DISABLE_LIGHTNING_WITH_SHADER_PACK))
+                        .option(shaderOverrideOption("endSky", CirrusConfig.DISABLE_END_SKY_WITH_SHADER_PACK))
+                        .option(shaderOverrideOption("endVeil", CirrusConfig.DISABLE_END_VEIL_WITH_SHADER_PACK))
+                        .option(shaderOverrideOption("timeTransitions", CirrusConfig.DISABLE_TIME_TRANSITIONS_WITH_SHADER_PACK))
+                        .build())
+                .group(OptionGroup.createBuilder()
                         .name(text("cirrus.config.group.distantHorizons"))
                         .option(booleanOption(
                                 "cirrus.config.clouds.distantHorizonsCompatibility",
@@ -837,6 +856,14 @@ public final class CirrusConfigScreen {
                         ))
                         .build())
                 .build();
+    }
+
+    private static Option<Boolean> shaderOverrideOption(String key, CirrusConfigSpec.BooleanValue value) {
+        return booleanOption(
+                "cirrus.config.shaderPackOverrides." + key,
+                value,
+                description("cirrus.config.group.shaderPackOverrides")
+        );
     }
 
     private static Option<Boolean> booleanOption(String key, CirrusConfigSpec.BooleanValue value) {

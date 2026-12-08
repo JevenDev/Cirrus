@@ -2,6 +2,7 @@ package com.jvn.cirrus.mixin.compat.polytone;
 
 import com.jvn.cirrus.client.CirrusSky;
 import com.jvn.cirrus.client.compat.polytone.SunbathingShaderCompat;
+import com.jvn.cirrus.client.compat.shaderpacks.CirrusShaderPackCompat;
 import com.jvn.cirrus.client.util.CirrusCelestialRenderState;
 import com.jvn.cirrus.config.CirrusConfig;
 import com.mojang.blaze3d.shaders.Uniform;
@@ -39,10 +40,18 @@ public abstract class EffectInstanceMixin {
         }
         float partialTick = minecraft.getTimer().getGameTimeDeltaPartialTick(false);
         float timeOfDay = minecraft.level.getTimeOfDay(partialTick);
-        CirrusCelestialRenderState.sunDirection(cirrus$sunDirection, timeOfDay,
-                CirrusSky.enabled(minecraft.level) && CirrusConfig.SUN_ANGLED_ORBIT.get());
-        CirrusCelestialRenderState.moonDirection(cirrus$moonDirection, timeOfDay,
-                CirrusSky.enabled(minecraft.level) && CirrusConfig.MOON_ANGLED_ORBIT.get());
+        if (CirrusShaderPackCompat.disables(CirrusConfig.DISABLE_SUN_ORBIT_WITH_SHADER_PACK)) {
+            cirrus$sunDirection.zero();
+        } else {
+            CirrusCelestialRenderState.sunDirection(cirrus$sunDirection, timeOfDay,
+                    CirrusSky.sunOrbitEnabled(minecraft.level));
+        }
+        if (CirrusShaderPackCompat.disables(CirrusConfig.DISABLE_MOON_ORBIT_WITH_SHADER_PACK)) {
+            cirrus$moonDirection.zero();
+        } else {
+            CirrusCelestialRenderState.moonDirection(cirrus$moonDirection, timeOfDay,
+                    CirrusSky.moonOrbitEnabled(minecraft.level));
+        }
     }
 
     @Inject(method = "apply", at = @At("RETURN"))

@@ -1,5 +1,6 @@
 package com.jvn.cirrus.client;
 
+import com.jvn.cirrus.client.compat.shaderpacks.CirrusShaderPackCompat;
 import com.jvn.cirrus.config.CirrusConfig;
 import com.jvn.cirrus.platform.CirrusTimeAccess;
 import com.jvn.cirrus.client.util.CirrusEasing;
@@ -40,7 +41,9 @@ public final class CirrusTimeTransition {
         long actualDayTime = level.getLevelData().getDayTime();
         long gameTime = level.getGameTime();
         long now = System.nanoTime();
-        if (!CirrusConfig.SMOOTH_TIME_TRANSITIONS.get() || trackedLevel != level) {
+        boolean disabledByShaderPack =
+                CirrusShaderPackCompat.disables(CirrusConfig.DISABLE_TIME_TRANSITIONS_WITH_SHADER_PACK);
+        if (disabledByShaderPack || !CirrusConfig.SMOOTH_TIME_TRANSITIONS.get() || trackedLevel != level) {
             reset(level, actualDayTime, gameTime);
         } else if (!level.dimensionType().hasFixedTime()) {
             long actualDelta = actualDayTime - lastActualDayTime;
@@ -58,7 +61,7 @@ public final class CirrusTimeTransition {
         }
 
         visualDayTime = Math.round(displayedDayTime);
-        rendering = true;
+        rendering = !disabledByShaderPack;
     }
 
     public static void endFrame() {
@@ -80,6 +83,7 @@ public final class CirrusTimeTransition {
         if (awaitingInitialTime
                 || trackedLevel != level
                 || !CirrusConfig.SMOOTH_TIME_TRANSITIONS.get()
+                || CirrusShaderPackCompat.disables(CirrusConfig.DISABLE_TIME_TRANSITIONS_WITH_SHADER_PACK)
                 || level.dimensionType().hasFixedTime()) {
             awaitingInitialTime = false;
             reset(level, actualDayTime, gameTime);
@@ -106,6 +110,7 @@ public final class CirrusTimeTransition {
         return level != null
                 && trackedLevel == level
                 && CirrusConfig.SMOOTH_TIME_TRANSITIONS.get()
+                && !CirrusShaderPackCompat.disables(CirrusConfig.DISABLE_TIME_TRANSITIONS_WITH_SHADER_PACK)
                 && !level.dimensionType().hasFixedTime();
     }
 

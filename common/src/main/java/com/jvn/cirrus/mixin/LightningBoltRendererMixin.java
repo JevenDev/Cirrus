@@ -1,6 +1,7 @@
 package com.jvn.cirrus.mixin;
 
 import com.jvn.cirrus.client.CirrusLightningRenderer;
+import com.jvn.cirrus.client.compat.shaderpacks.CirrusShaderPackCompat;
 import com.jvn.cirrus.config.CirrusConfig;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -29,7 +30,8 @@ public abstract class LightningBoltRendererMixin {
             int packedLight,
             CallbackInfo ci
     ) {
-        if (!CirrusConfig.CUSTOM_LIGHTNING_ENABLED.get()) {
+        if (!CirrusConfig.CUSTOM_LIGHTNING_ENABLED.get()
+                || CirrusShaderPackCompat.disables(CirrusConfig.DISABLE_LIGHTNING_WITH_SHADER_PACK)) {
             return;
         }
         CirrusLightningRenderer.render(lightning, partialTick, poseStack, buffers);

@@ -166,7 +166,7 @@ public abstract class FogRendererMixin {
                 float sunriseAlpha = Mth.clamp(
                         CirrusCelestialTransform.sunViewAlignment(
                                 level.getTimeOfDay(partialTick),
-                                CirrusConfig.SUN_ANGLED_ORBIT.get(),
+                                CirrusSky.sunOrbitEnabled(level),
                                 -Mth.sin(viewYaw),
                                 Mth.cos(viewYaw)
                         ),

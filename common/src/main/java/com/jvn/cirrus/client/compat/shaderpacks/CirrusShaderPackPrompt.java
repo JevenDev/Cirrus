@@ -54,7 +54,8 @@ public final class CirrusShaderPackPrompt {
         }
         checkDelayTicks = RECHECK_DELAY_TICKS;
 
-        if (!CirrusConfig.SHADER_PACK_WARNINGS_ENABLED.get()) {
+        if (!CirrusConfig.SHADER_PACK_WARNINGS_ENABLED.get()
+                || CirrusShaderPackCompat.disables(CirrusConfig.DISABLE_CLOUDS_WITH_SHADER_PACK)) {
             lastObservedPack = null;
             return;
         }

@@ -2,7 +2,6 @@ package com.jvn.cirrus.neoforge.mixin;
 
 import com.jvn.cirrus.client.CirrusSky;
 import com.jvn.cirrus.client.CirrusStarRenderer;
-import com.jvn.cirrus.config.CirrusConfig;
 import com.mojang.blaze3d.vertex.VertexBuffer;
 import net.minecraft.client.Camera;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -48,8 +47,8 @@ public abstract class LevelRendererStarMixin {
             boolean isFoggy,
             Runnable skyFogSetup
     ) {
-        boolean renderStarField = CirrusConfig.CUSTOM_STARS_ENABLED.get();
-        boolean renderShootingStars = CirrusConfig.SHOOTING_STARS_ENABLED.get();
+        boolean renderStarField = CirrusStarRenderer.starsEnabled();
+        boolean renderShootingStars = CirrusStarRenderer.shootingStarsEnabled();
         if (CirrusSky.enabled(level) && (renderStarField || renderShootingStars)) {
             if (!renderStarField) {
                 vanillaStars.drawWithShader(modelViewMatrix, projectionMatrix, vanillaShader);

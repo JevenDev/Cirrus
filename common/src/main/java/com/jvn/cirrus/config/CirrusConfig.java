@@ -89,6 +89,20 @@ public final class CirrusConfig {
     public static final CirrusConfigSpec.IntValue NIGHT_CLOUD_TINT;
     public static final CirrusConfigSpec.BooleanValue CUSTOM_CLOUDS_ENABLED;
     public static final CirrusConfigSpec.BooleanValue SHADER_PACK_WARNINGS_ENABLED;
+    public static final CirrusConfigSpec.BooleanValue DISABLE_ALL_WITH_SHADER_PACK;
+    public static final CirrusConfigSpec.BooleanValue DISABLE_CLOUDS_WITH_SHADER_PACK;
+    public static final CirrusConfigSpec.BooleanValue DISABLE_SKY_GRADIENTS_WITH_SHADER_PACK;
+    public static final CirrusConfigSpec.BooleanValue DISABLE_HORIZON_FOG_WITH_SHADER_PACK;
+    public static final CirrusConfigSpec.BooleanValue DISABLE_SUN_ORBIT_WITH_SHADER_PACK;
+    public static final CirrusConfigSpec.BooleanValue DISABLE_MOON_ORBIT_WITH_SHADER_PACK;
+    public static final CirrusConfigSpec.BooleanValue DISABLE_STARS_WITH_SHADER_PACK;
+    public static final CirrusConfigSpec.BooleanValue DISABLE_SHOOTING_STARS_WITH_SHADER_PACK;
+    public static final CirrusConfigSpec.BooleanValue DISABLE_MILKY_WAY_WITH_SHADER_PACK;
+    public static final CirrusConfigSpec.BooleanValue DISABLE_AURORA_WITH_SHADER_PACK;
+    public static final CirrusConfigSpec.BooleanValue DISABLE_LIGHTNING_WITH_SHADER_PACK;
+    public static final CirrusConfigSpec.BooleanValue DISABLE_END_SKY_WITH_SHADER_PACK;
+    public static final CirrusConfigSpec.BooleanValue DISABLE_END_VEIL_WITH_SHADER_PACK;
+    public static final CirrusConfigSpec.BooleanValue DISABLE_TIME_TRANSITIONS_WITH_SHADER_PACK;
     public static final CirrusConfigSpec.BooleanValue DISTANT_HORIZONS_COMPATIBILITY;
     public static final CirrusConfigSpec.BooleanValue SYNC_CLOUD_DISTANCE_WITH_DISTANT_HORIZONS;
     public static final CirrusConfigSpec.BooleanValue TRANSLUCENT_LAYER_OVERLAP;
@@ -697,6 +711,23 @@ public final class CirrusConfig {
                 builder, "endSkySurgeStrength",
                 "Maximum strength of temporary darkness-spreading events."
         );
+        builder.pop();
+
+        builder.push("shaderPackOverrides");
+        DISABLE_ALL_WITH_SHADER_PACK = builder.define("all", false);
+        DISABLE_CLOUDS_WITH_SHADER_PACK = builder.define("clouds", false);
+        DISABLE_SKY_GRADIENTS_WITH_SHADER_PACK = builder.define("skyGradients", false);
+        DISABLE_HORIZON_FOG_WITH_SHADER_PACK = builder.define("horizonFog", false);
+        DISABLE_SUN_ORBIT_WITH_SHADER_PACK = builder.define("sunOrbit", false);
+        DISABLE_MOON_ORBIT_WITH_SHADER_PACK = builder.define("moonOrbit", false);
+        DISABLE_STARS_WITH_SHADER_PACK = builder.define("stars", false);
+        DISABLE_SHOOTING_STARS_WITH_SHADER_PACK = builder.define("shootingStars", false);
+        DISABLE_MILKY_WAY_WITH_SHADER_PACK = builder.define("milkyWay", false);
+        DISABLE_AURORA_WITH_SHADER_PACK = builder.define("aurora", false);
+        DISABLE_LIGHTNING_WITH_SHADER_PACK = builder.define("lightning", false);
+        DISABLE_END_SKY_WITH_SHADER_PACK = builder.define("endSky", false);
+        DISABLE_END_VEIL_WITH_SHADER_PACK = builder.define("endVeil", false);
+        DISABLE_TIME_TRANSITIONS_WITH_SHADER_PACK = builder.define("timeTransitions", false);
         builder.pop();
         SPEC = builder.build();
     }

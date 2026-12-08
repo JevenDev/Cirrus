@@ -264,7 +264,7 @@ public final class CirrusCloudRenderer implements AutoCloseable {
         Vector3f sunWorldDirection = CirrusCelestialRenderState.sunDirection(
                 new Vector3f(),
                 timeOfDay,
-                CirrusSky.enabled(level) && CirrusConfig.SUN_ANGLED_ORBIT.get()
+                CirrusSky.sunOrbitEnabled(level)
         );
         float sunWeight = celestialSunWeight(sunWorldDirection.y);
         updateTwilightBacklight(level, partialTick, sunWeight);
@@ -274,7 +274,7 @@ public final class CirrusCloudRenderer implements AutoCloseable {
         Vector3f moonViewDirection = CirrusCelestialRenderState.moonDirection(
                 new Vector3f(),
                 timeOfDay,
-                CirrusSky.enabled(level) && CirrusConfig.MOON_ANGLED_ORBIT.get()
+                CirrusSky.moonOrbitEnabled(level)
         );
         frustumMatrix.transformDirection(moonViewDirection).normalize();
         float rainLevel = smoothWeatherLevel(level.getRainLevel(partialTick));
@@ -803,7 +803,7 @@ public final class CirrusCloudRenderer implements AutoCloseable {
         boolean blendEnabled = CirrusConfig.STYLIZED_SKY_ENABLED.get()
                 ? CirrusConfig.STYLIZED_SUN_BACKLIGHT.get() : CirrusConfig.SKY_SUN_BACKLIGHT.get();
         if (!celestialLighting || sunWeight <= 0.0F || sunWeight >= 1.0F
-                || !blendEnabled || !CirrusConfig.SKY_GRADIENTS_ENABLED.get() || !CirrusSky.enabled(level)) {
+                || !blendEnabled || !CirrusSky.gradientsEnabled() || !CirrusSky.enabled(level)) {
             return;
         }
 
@@ -838,6 +838,7 @@ public final class CirrusCloudRenderer implements AutoCloseable {
             float cloudRenderDistance
     ) {
         float intensity = CirrusConfig.HIDE_LIGHTNING_CLOUD_FLASHES.get()
+                || CirrusShaderPackCompat.disables(CirrusConfig.DISABLE_LIGHTNING_WITH_SHADER_PACK)
                 || Minecraft.getInstance().options.hideLightningFlash().get()
                 ? 0.0F
                 : Mth.clamp(level.getSkyFlashTime() - partialTick, 0.0F, 1.0F)

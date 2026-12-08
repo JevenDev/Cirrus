@@ -1,6 +1,7 @@
 package com.jvn.cirrus.client;
 
 import com.jvn.cirrus.Cirrus;
+import com.jvn.cirrus.client.compat.shaderpacks.CirrusShaderPackCompat;
 import com.jvn.cirrus.config.CirrusConfig;
 import com.jvn.cirrus.client.util.CirrusColors;
 import com.jvn.cirrus.client.util.CirrusSkyDome;
@@ -67,7 +68,8 @@ public final class CirrusAuroraRenderer implements AutoCloseable {
             int ticks,
             Camera camera
     ) {
-        if (!CirrusSky.enabled(level) || !CirrusConfig.AURORA_ENABLED.get()) {
+        if (!CirrusSky.enabled(level) || !CirrusConfig.AURORA_ENABLED.get()
+                || CirrusShaderPackCompat.disables(CirrusConfig.DISABLE_AURORA_WITH_SHADER_PACK)) {
             return;
         }
 

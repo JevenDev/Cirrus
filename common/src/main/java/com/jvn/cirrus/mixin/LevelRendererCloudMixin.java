@@ -18,7 +18,6 @@ import com.jvn.cirrus.client.CirrusPrecipitationCeiling;
 import com.jvn.cirrus.client.compat.distanthorizons.DistantHorizonsCompat;
 import com.jvn.cirrus.client.compat.shaderpacks.CirrusShaderPackCompat;
 import com.jvn.cirrus.client.CirrusShaders;
-import com.jvn.cirrus.config.CirrusConfig;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -131,7 +130,7 @@ public abstract class LevelRendererCloudMixin implements CirrusSunMask {
     private boolean cirrus$replaceEndBossFog(BossHealthOverlay overlay, Operation<Boolean> original) {
         boolean bossFog = original.call(overlay);
         if (CirrusSky.enabled(level) && Level.END.equals(level.dimension())
-                && (CirrusConfig.END_SKY_ENABLED.get() || CirrusConfig.END_GLASS_ENABLED.get())) {
+                && (CirrusEndSkyRenderer.skyEnabled() || CirrusEndSkyRenderer.veilEnabled())) {
             cirrus$endSkyRenderer.updateFight(level, bossFog, ticks);
             return false;
         }
@@ -257,11 +256,11 @@ public abstract class LevelRendererCloudMixin implements CirrusSunMask {
             original.call(renderer, poseStack);
             return;
         }
-        boolean customSky = CirrusConfig.END_SKY_ENABLED.get();
+        boolean customSky = CirrusEndSkyRenderer.skyEnabled();
         if (!customSky) {
             original.call(renderer, poseStack);
         }
-        if (customSky || CirrusConfig.END_GLASS_ENABLED.get()) {
+        if (customSky || CirrusEndSkyRenderer.veilEnabled()) {
             cirrus$endSkyRenderer.render(frustumMatrix, projectionMatrix, partialTick, ticks);
         }
     }

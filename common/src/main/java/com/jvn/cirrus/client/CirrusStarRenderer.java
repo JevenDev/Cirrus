@@ -3,6 +3,7 @@ package com.jvn.cirrus.client;
 import static com.jvn.cirrus.client.util.CirrusRandom.signedFloat;
 
 import com.jvn.cirrus.Cirrus;
+import com.jvn.cirrus.client.compat.shaderpacks.CirrusShaderPackCompat;
 import com.jvn.cirrus.config.CirrusConfig;
 import com.jvn.cirrus.client.util.CirrusCelestialTransform;
 import com.jvn.cirrus.client.util.CirrusColors;
@@ -48,6 +49,16 @@ public final class CirrusStarRenderer implements AutoCloseable {
     private VertexBuffer shootingStarBuffer;
     private final Matrix4f starModelViewMatrix = new Matrix4f();
 
+    public static boolean starsEnabled() {
+        return CirrusConfig.CUSTOM_STARS_ENABLED.get()
+                && !CirrusShaderPackCompat.disables(CirrusConfig.DISABLE_STARS_WITH_SHADER_PACK);
+    }
+
+    public static boolean shootingStarsEnabled() {
+        return CirrusConfig.SHOOTING_STARS_ENABLED.get()
+                && !CirrusShaderPackCompat.disables(CirrusConfig.DISABLE_SHOOTING_STARS_WITH_SHADER_PACK);
+    }
+
     public void render(
             ClientLevel level,
             Matrix4f projectionMatrix,
@@ -63,7 +74,7 @@ public final class CirrusStarRenderer implements AutoCloseable {
         }
 
         float shootingFrequency = CirrusConfig.SHOOTING_STAR_FREQUENCY.get().floatValue();
-        boolean renderShootingStars = CirrusConfig.SHOOTING_STARS_ENABLED.get() && shootingFrequency > 0.0F
+        boolean renderShootingStars = shootingStarsEnabled() && shootingFrequency > 0.0F
                 && CirrusConfig.SHOOTING_STAR_OPACITY.get() > 0.0;
         if (!renderStarField && !renderShootingStars) return;
         ShaderInstance shader = CirrusShaders.stars();
@@ -206,7 +217,7 @@ public final class CirrusStarRenderer implements AutoCloseable {
         Uniform shootingAppearance = shader.getUniform("CirrusShootingStarAppearance");
         if (shootingAppearance != null) {
             shootingAppearance.set(
-                    CirrusConfig.SHOOTING_STARS_ENABLED.get() ? 1.0F : 0.0F,
+                    1.0F,
                     Math.min(shootingMinimumSize, shootingMaximumSize),
                     Math.max(shootingMinimumSize, shootingMaximumSize),
                     CirrusConfig.SHOOTING_STAR_OPACITY.get().floatValue()
