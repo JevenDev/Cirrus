@@ -2,12 +2,13 @@ package com.jvn.cirrus.mixin;
 
 import com.jvn.cirrus.client.CirrusSky;
 import com.jvn.cirrus.client.CirrusCloudMode;
+import com.jvn.cirrus.client.CirrusEndSkyRenderer;
+import com.jvn.cirrus.client.CirrusStarRenderer;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.jvn.cirrus.client.CirrusRenderers;
 import com.jvn.cirrus.client.compat.shaderpacks.CirrusShaderPackCompat;
 import com.jvn.cirrus.client.render.CirrusRenderContext;
-import com.jvn.cirrus.config.CirrusConfig;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Minecraft;
@@ -78,8 +79,8 @@ public abstract class SkyRendererMixin {
         if (!CirrusRenderContext.isReady()) {
             return;
         }
-        boolean renderStarField = CirrusConfig.CUSTOM_STARS_ENABLED.get();
-        boolean renderShootingStars = CirrusConfig.SHOOTING_STARS_ENABLED.get();
+        boolean renderStarField = CirrusStarRenderer.starsEnabled();
+        boolean renderShootingStars = CirrusStarRenderer.shootingStarsEnabled();
         if (!CirrusSky.enabled(CirrusRenderContext.level()) || (!renderStarField && !renderShootingStars)) {
             return;
         }
@@ -106,11 +107,11 @@ public abstract class SkyRendererMixin {
             return;
         }
 
-        boolean customSky = CirrusConfig.END_SKY_ENABLED.get();
+        boolean customSky = CirrusEndSkyRenderer.skyEnabled();
         if (!customSky) {
             original.call();
         }
-        if (customSky || CirrusConfig.END_GLASS_ENABLED.get()) {
+        if (customSky || CirrusEndSkyRenderer.veilEnabled()) {
             CirrusRenderers.endSky().render(
                     CirrusRenderContext.frustumMatrix(),
                     CirrusRenderContext.projectionMatrix(),

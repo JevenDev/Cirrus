@@ -1,11 +1,11 @@
 package com.jvn.cirrus.mixin;
 
 import com.jvn.cirrus.client.CirrusSky;
+import com.jvn.cirrus.client.CirrusEndSkyRenderer;
 import com.jvn.cirrus.client.CirrusCloudAttachment;
 import com.jvn.cirrus.client.CirrusCloudDimensions;
 import com.jvn.cirrus.client.CirrusAuroraBiomes;
 import com.jvn.cirrus.client.CirrusCloudMode;
-import com.jvn.cirrus.config.CirrusConfig;
 import net.minecraft.world.level.Level;
 import com.jvn.cirrus.client.CirrusCloudTimeFade;
 import com.jvn.cirrus.client.CirrusLightningLocator;
@@ -65,7 +65,7 @@ public abstract class LevelRendererCloudMixin {
         );
         CirrusCloudAttachment.updateRenderTicks(ticks);
         if (CirrusSky.enabled(level) && Level.END.equals(level.dimension())
-                && (CirrusConfig.END_SKY_ENABLED.get() || CirrusConfig.END_GLASS_ENABLED.get())) {
+                && (CirrusEndSkyRenderer.skyEnabled() || CirrusEndSkyRenderer.veilEnabled())) {
             CirrusRenderers.endSky().updateFight(
                     level, Minecraft.getInstance().gui.getBossOverlay().shouldCreateWorldFog(), ticks
             );

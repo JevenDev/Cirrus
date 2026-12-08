@@ -1,6 +1,7 @@
 package com.jvn.cirrus.client;
 
 import com.jvn.cirrus.client.render.CirrusRenderContext;
+import com.jvn.cirrus.client.compat.shaderpacks.CirrusShaderPackCompat;
 import com.jvn.cirrus.config.CirrusConfig;
 import com.jvn.cirrus.client.util.CirrusSkyDome;
 import com.jvn.cirrus.client.util.CirrusShaderUniforms;
@@ -26,8 +27,9 @@ public final class CirrusMilkyWayRenderer implements AutoCloseable {
             Matrix4f projectionMatrix,
             float partialTick
     ) {
-        boolean milkyWayEnabled = CirrusConfig.MILKY_WAY_ENABLED.get();
-        boolean skyGradientsEnabled = CirrusConfig.SKY_GRADIENTS_ENABLED.get();
+        boolean milkyWayEnabled = CirrusConfig.MILKY_WAY_ENABLED.get()
+                && !CirrusShaderPackCompat.disables(CirrusConfig.DISABLE_MILKY_WAY_WITH_SHADER_PACK);
+        boolean skyGradientsEnabled = CirrusSky.gradientsEnabled();
         if (!CirrusSky.enabled(level) || (!milkyWayEnabled && !skyGradientsEnabled)) {
             return;
         }
