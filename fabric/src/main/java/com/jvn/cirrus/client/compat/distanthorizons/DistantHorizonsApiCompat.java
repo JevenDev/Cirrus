@@ -137,7 +137,7 @@ public final class DistantHorizonsApiCompat {
         }
 
         if (disableDistantClouds && !Boolean.FALSE.equals(cloudRendering.getApiValue())) {
-            overrideApplied = cloudRendering.setValue(false);
+            overrideApplied = cloudRendering.setValue(false, Cirrus.MOD_ID);
         }
         lastCloudOverrideRequest = disableDistantClouds;
     }
