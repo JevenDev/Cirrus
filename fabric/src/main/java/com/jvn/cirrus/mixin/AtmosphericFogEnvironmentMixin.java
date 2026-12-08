@@ -1,6 +1,7 @@
 package com.jvn.cirrus.mixin;
 
 import com.jvn.cirrus.client.CirrusSky;
+import com.jvn.cirrus.client.compat.fog.FogModCompat;
 import com.jvn.cirrus.client.CirrusEndSkyRenderer;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
@@ -21,7 +22,7 @@ public abstract class AtmosphericFogEnvironmentMixin {
             target = "Lnet/minecraft/client/Camera;forwardVector()Lorg/joml/Vector3fc;"
     ))
     private Vector3fc cirrus$useHorizonViewDirection(Camera camera, Operation<Vector3fc> original) {
-        return CirrusSky.matchesFogColor(camera, Minecraft.getInstance().level)
+        return !FogModCompat.hasPackFogColor() && CirrusSky.matchesFogColor(camera, Minecraft.getInstance().level)
                 ? CirrusSky.horizonDirection(camera) : original.call(camera);
     }
 

@@ -3,6 +3,7 @@ package com.jvn.cirrus.mixin;
 import com.jvn.cirrus.client.CirrusSky;
 import com.jvn.cirrus.client.CirrusSkyPalette;
 import com.jvn.cirrus.client.compat.fog.FogModCompat;
+import com.jvn.cirrus.client.compat.fog.PolytoneFogCompat;
 import com.jvn.cirrus.client.render.CirrusRenderContext;
 import com.jvn.cirrus.config.CirrusConfig;
 import com.jvn.cirrus.client.util.CirrusCelestialTransform;
@@ -16,7 +17,8 @@ import org.joml.Vector4f;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.ModifyArg;
+import org.spongepowered.asm.mixin.injection.ModifyArgs;
+import org.spongepowered.asm.mixin.injection.invoke.arg.Args;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(FogRenderer.class)
@@ -25,6 +27,19 @@ public abstract class FogRendererMixin {
 
     private float cirrus$terrainFadeStrength;
     private float cirrus$farPlaneDistance;
+
+    @Inject(method = "computeFogColor", at = @At("HEAD"))
+    private void cirrus$beginFogColor(
+            Camera camera,
+            float partialTick,
+            ClientLevel level,
+            int renderDistanceChunks,
+            float darkenWorldAmount,
+            CallbackInfoReturnable<Vector4f> cir
+    ) {
+        FogModCompat.beginFogColor(CirrusSky.matchesFogColor(camera, level)
+                && PolytoneFogCompat.overridesFogColor(level, camera.position()));
+    }
 
     @Inject(method = "computeFogColor", at = @At("RETURN"), cancellable = true, order = 2000)
     private void cirrus$useHorizonFogColor(
@@ -36,9 +51,11 @@ public abstract class FogRendererMixin {
             CallbackInfoReturnable<Vector4f> cir
     ) {
         Vector4f fogColor = cir.getReturnValue();
+        boolean packFogColor = FogModCompat.hasPackFogColor();
+        FogModCompat.beginFogColor(false);
         cirrus$terrainFadeStrength = 0.0F;
         cirrus$farPlaneDistance = renderDistanceChunks * 16.0F;
-        if (!CirrusSky.matchesFog(camera, level)) {
+        if (packFogColor || !CirrusSky.matchesFog(camera, level)) {
             return;
         }
 
@@ -76,24 +93,31 @@ public abstract class FogRendererMixin {
         cir.setReturnValue(fogColor);
     }
 
-    @ModifyArg(
+    @ModifyArgs(
             method = "setupFog",
             at = @At(
                     value = "INVOKE",
                     target = "Lnet/minecraft/client/renderer/fog/FogRenderer;updateBuffer(Ljava/nio/ByteBuffer;ILorg/joml/Vector4f;FFFFFF)V"
             ),
-            index = 5
+            order = 2000
     )
-    private float cirrus$softenTerrainFogTransition(float vanillaStart) {
+    private void cirrus$softenTerrainFogTransition(Args args) {
+        float start = args.get(5);
+        float end = args.get(6);
         if (FogModCompat.controlsFogDistance()) {
-            FogModCompat.captureFogStart(vanillaStart);
-            return vanillaStart;
+            FogModCompat.captureFogStart(start);
+            FogModCompat.captureFogEnd(end);
+            return;
         }
         if (cirrus$terrainFadeStrength < 0.002F) {
-            return vanillaStart;
+            return;
         }
 
-        float vanillaFadeDistance = cirrus$farPlaneDistance - vanillaStart;
+        // keep fog distances set by other mods
+        float vanillaFadeDistance = Mth.clamp(cirrus$farPlaneDistance / 10.0F, 4.0F, 64.0F);
+        if (start != cirrus$farPlaneDistance - vanillaFadeDistance || end != cirrus$farPlaneDistance) {
+            return;
+        }
         float matchedFadeDistance = Math.max(
                 vanillaFadeDistance,
                 cirrus$farPlaneDistance * MATCHED_TERRAIN_FADE_FRACTION
@@ -103,22 +127,7 @@ public abstract class FogRendererMixin {
                 vanillaFadeDistance,
                 matchedFadeDistance
         );
-        return Math.max(0.0F, cirrus$farPlaneDistance - fadeDistance);
-    }
-
-    @ModifyArg(
-            method = "setupFog",
-            at = @At(
-                    value = "INVOKE",
-                    target = "Lnet/minecraft/client/renderer/fog/FogRenderer;updateBuffer(Ljava/nio/ByteBuffer;ILorg/joml/Vector4f;FFFFFF)V"
-            ),
-            index = 6
-    )
-    private float cirrus$captureExternalFogEnd(float fogEnd) {
-        if (FogModCompat.controlsFogDistance()) {
-            FogModCompat.captureFogEnd(fogEnd);
-        }
-        return fogEnd;
+        args.set(5, Math.max(0.0F, cirrus$farPlaneDistance - fadeDistance));
     }
 
     private static void applyHorizonColorCorrection(
