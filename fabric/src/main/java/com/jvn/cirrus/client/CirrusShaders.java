@@ -7,6 +7,7 @@ import com.jvn.cirrus.client.render.CirrusShader;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.renderpearl.api.commands.RenderPass;
+import com.mojang.renderpearl.api.pipeline.BlendFunction;
 import com.mojang.renderpearl.api.pipeline.ColorTargetState;
 import com.mojang.renderpearl.api.pipeline.CompareOp;
 import com.mojang.renderpearl.api.pipeline.DepthStencilState;
@@ -14,6 +15,8 @@ import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
 import java.util.Optional;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.BindGroupLayouts;
+import net.minecraft.client.renderer.pipeline.RenderPipelines;
 import net.minecraft.resources.Identifier;
 
 public final class CirrusShaders {
@@ -214,6 +217,19 @@ public final class CirrusShaders {
             uniform("CirrusLightningSkyDirection", 3, 0.0F, 1.0F, 0.0F),
             uniform("CirrusLightningSkyIntensity", 1, 0.0F)
     );
+
+    public static final RenderPipeline MASKED_SUN = RenderPipeline.builder(RenderPipelines.GLOBALS_SNIPPET)
+            .withLocation(Cirrus.id("pipeline/masked_sun"))
+            .withVertexShader("core/position_tex")
+            .withFragmentShader("core/position_tex")
+            .withBindGroupLayout(BindGroupLayouts.PROJECTION)
+            .withBindGroupLayout(BindGroupLayouts.DYNAMIC_TRANSFORMS)
+            .withBindGroupLayout(BindGroupLayouts.SAMPLER0)
+            .withVertexBinding(0, DefaultVertexFormat.POSITION_TEX)
+            .withPrimitiveTopology(PrimitiveTopology.QUADS)
+            .withColorTargetState(new ColorTargetState(BlendFunction.OVERLAY))
+            .withDepthStencilState(new DepthStencilState(CompareOp.GREATER_THAN_OR_EQUAL, false))
+            .build();
 
     private static final RenderPipeline CLEAR_SUN_MASK = RenderPipeline.builder()
             .withLocation(Cirrus.id("pipeline/clear_sun_mask"))

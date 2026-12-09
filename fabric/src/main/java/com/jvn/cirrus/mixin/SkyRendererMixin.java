@@ -9,6 +9,7 @@ import com.jvn.cirrus.client.CirrusShaders;
 import com.jvn.cirrus.client.compat.shaderpacks.CirrusShaderPackCompat;
 import com.jvn.cirrus.client.render.CirrusRenderContext;
 import com.mojang.renderpearl.api.commands.RenderPass;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -174,6 +175,14 @@ public abstract class SkyRendererMixin {
                 CirrusRenderContext.camera().position().z
         );
         return sunModelView;
+    }
+
+    @ModifyArg(method = "drawCelestialBody", at = @At(
+            value = "INVOKE",
+            target = "Lcom/mojang/blaze3d/systems/RenderSystem;getCompiledPipeline(Lcom/mojang/blaze3d/pipeline/RenderPipeline;Lcom/mojang/renderpearl/api/pipeline/RenderPassLayout$Subpass;)Lcom/mojang/renderpearl/api/pipeline/CompiledRenderPipeline;"
+    ), index = 0)
+    private RenderPipeline cirrus$testSunMask(RenderPipeline pipeline) {
+        return cirrus$sunMaskActive ? CirrusShaders.MASKED_SUN : pipeline;
     }
 
     @Inject(method = "renderSun", at = @At("TAIL"))
