@@ -67,10 +67,10 @@ public abstract class FogRendererMixin {
         }
 
         CirrusSkyPalette.Sample palette = CirrusSkyPalette.sample(level, partialTick);
-        float rain = Mth.clamp(level.getRainLevel(partialTick), 0.0F, 1.0F);
-        float thunder = Mth.clamp(level.getThunderLevel(partialTick), 0.0F, 1.0F);
+        float rain = Math.clamp(level.getRainLevel(partialTick), 0.0F, 1.0F);
+        float thunder = Math.clamp(level.getThunderLevel(partialTick), 0.0F, 1.0F);
         float weatherVisibility = (1.0F - rain * 0.88F) * (1.0F - thunder * 0.12F);
-        float gradientVisibility = Mth.clamp(
+        float gradientVisibility = Math.clamp(
                 palette.strength()
                         * CirrusConfig.SKY_GRADIENT_OPACITY.get().floatValue()
                         * weatherVisibility,
@@ -81,7 +81,7 @@ public abstract class FogRendererMixin {
             return;
         }
 
-        float strength = Mth.clamp(
+        float strength = Math.clamp(
                 CirrusConfig.FOG_HORIZON_TINT_STRENGTH.get().floatValue(),
                 0.0F,
                 1.0F
@@ -106,13 +106,14 @@ public abstract class FogRendererMixin {
             DeltaTracker deltaTracker,
             float darkenWorldAmount,
             ClientLevel level,
+            boolean shouldCreateBossFog,
             CallbackInfoReturnable<FogData> cir
     ) {
         Minecraft minecraft = Minecraft.getInstance();
         FogData fogData = cir.getReturnValue();
         cirrus$softenTerrainFogTransition(fogData);
         if (!CirrusCloudMode.isActive(minecraft.options.getCloudStatus())
-                || camera.getFluidInCamera() != FogType.NONE
+                || camera.getFogType() != FogType.NONE
                 || CirrusSky.hasVisibilityEffect(camera)
                 || minecraft.gui.hud.getBossOverlay().shouldCreateWorldFog()) {
             return;
@@ -127,7 +128,7 @@ public abstract class FogRendererMixin {
         }
 
         // keep fog distances set by other mods
-        float vanillaFadeDistance = Mth.clamp(cirrus$farPlaneDistance / 10.0F, 4.0F, 64.0F);
+        float vanillaFadeDistance = Math.clamp(cirrus$farPlaneDistance / 10.0F, 4.0F, 64.0F);
         if (fogData.renderDistanceStart != cirrus$farPlaneDistance - vanillaFadeDistance
                 || fogData.renderDistanceEnd != cirrus$farPlaneDistance) {
             return;
@@ -156,7 +157,7 @@ public abstract class FogRendererMixin {
     ) {
         Vector3fc vanillaSkyColor = camera.attributeProbe()
                 .getValue(EnvironmentAttributes.SKY_COLOR, partialTick);
-        float gradientAlpha = Mth.clamp(gradientVisibility * 0.38F, 0.0F, 1.0F);
+        float gradientAlpha = Math.clamp(gradientVisibility * 0.38F, 0.0F, 1.0F);
         float vanillaRed = vanillaSkyColor.x();
         float vanillaGreen = vanillaSkyColor.y();
         float vanillaBlue = vanillaSkyColor.z();
@@ -170,7 +171,7 @@ public abstract class FogRendererMixin {
             float sunriseColorAlpha = sunriseColor.w();
             if (sunriseColorAlpha > 0.0F) {
                 float viewYaw = camera.yRot() * Mth.DEG_TO_RAD;
-                float sunriseAlpha = Mth.clamp(
+                float sunriseAlpha = Math.clamp(
                         CirrusCelestialTransform.sunViewAlignment(
                                 CirrusRenderContext.sunAngle(partialTick) / Mth.TWO_PI,
                                 CirrusSky.sunOrbitEnabled(level),
@@ -186,9 +187,9 @@ public abstract class FogRendererMixin {
         }
 
         fogColor.set(
-                Mth.clamp(Mth.lerp(strength, fogColor.x, red), 0.0F, 1.0F),
-                Mth.clamp(Mth.lerp(strength, fogColor.y, green), 0.0F, 1.0F),
-                Mth.clamp(Mth.lerp(strength, fogColor.z, blue), 0.0F, 1.0F),
+                Math.clamp(Mth.lerp(strength, fogColor.x, red), 0.0F, 1.0F),
+                Math.clamp(Mth.lerp(strength, fogColor.y, green), 0.0F, 1.0F),
+                Math.clamp(Mth.lerp(strength, fogColor.z, blue), 0.0F, 1.0F),
                 fogColor.w
         );
     }

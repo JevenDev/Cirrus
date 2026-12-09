@@ -3,7 +3,7 @@ package com.jvn.cirrus.mixin.compat.polytone;
 import com.jvn.cirrus.client.compat.polytone.SunbathingShaderCompat;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.renderpearl.api.pipeline.UniformType;
 import com.mojang.renderpearl.api.pipeline.BindGroupLayout;
 import net.minecraft.client.renderer.PostChain;

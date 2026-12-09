@@ -34,7 +34,7 @@ public abstract class SkyRendererMixin {
             float starAngle, MoonPhase moonPhase, float rainBrightness, float starBrightness,
             Operation<Void> original
     ) {
-        CirrusRenderContext.renderInPass(renderPass, null, () -> original.call(
+        CirrusRenderContext.renderInPass(renderPass, () -> original.call(
                 renderPass, poseStack, sunAngle, moonAngle, starAngle, moonPhase, rainBrightness, starBrightness
         ));
     }
@@ -42,7 +42,7 @@ public abstract class SkyRendererMixin {
     @WrapMethod(method = "renderEndSky")
     private void cirrus$useEndPass(RenderPass renderPass, Operation<Void> original) {
         CirrusRenderContext.renderInPass(
-                renderPass, null, () -> cirrus$renderEndSky(renderPass, original)
+                renderPass, () -> cirrus$renderEndSky(renderPass, original)
         );
     }
 

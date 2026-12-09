@@ -7,13 +7,7 @@ import com.jvn.cirrus.client.CirrusCloudMode;
 import com.jvn.cirrus.client.CirrusRenderers;
 import com.jvn.cirrus.client.render.CirrusRenderContext;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.renderpearl.api.commands.RenderPass;
-import com.mojang.renderpearl.api.textures.FilterMode;
-import com.mojang.renderpearl.api.textures.GpuTextureView;
-import net.minecraft.client.renderer.RenderPipelines;
-import net.minecraft.client.renderer.oit.OitRenderPassProvider;
-import net.minecraft.client.renderer.oit.OitStage;
 import net.minecraft.client.CloudStatus;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.CloudRenderer;
@@ -44,6 +38,13 @@ public abstract class CloudRendererMixin {
         CirrusCloudAttachment.invalidate();
     }
 
+    @Inject(method = "prepare(ILnet/minecraft/client/CloudStatus;FILnet/minecraft/world/phys/Vec3;JF)V", at = @At("HEAD"), cancellable = true)
+    private void cirrus$skipVanillaMesh(CallbackInfo ci) {
+        if (cirrus$shouldRender()) {
+            ci.cancel();
+        }
+    }
+
     @Inject(
             method = "render(Lnet/minecraft/client/CloudStatus;Lcom/mojang/renderpearl/api/commands/RenderPass;)V",
             at = @At("HEAD"), cancellable = true
@@ -53,27 +54,7 @@ public abstract class CloudRendererMixin {
             return;
         }
         ci.cancel();
-        CirrusRenderContext.renderInPass(renderPass, null, this::cirrus$drawClouds);
-    }
-
-    @Inject(method = "renderOit", at = @At("HEAD"), cancellable = true)
-    private void cirrus$renderCloudsOit(
-            CloudStatus status, OitStage stage, GpuTextureView mainDepthTextureView,
-            OitRenderPassProvider.Parameters parameters, CallbackInfo ci
-    ) {
-        if (!cirrus$shouldRender()) {
-            return;
-        }
-        ci.cancel();
-        try (RenderPass pass = OitRenderPassProvider.createRenderPass(stage, () -> "Cirrus clouds", parameters)) {
-            if (stage == OitStage.DEPTH_BOUNDS) {
-                pass.setPipeline(RenderSystem.getCompiledPipeline(RenderPipelines.BLIT_DEPTH_DURING_DEPTH_BOUNDS));
-                pass.setUniform("InSampler", mainDepthTextureView,
-                        RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST));
-                pass.draw(3, 1, 0, 0);
-            }
-            CirrusRenderContext.renderInPass(pass, stage, this::cirrus$drawClouds);
-        }
+        CirrusRenderContext.renderInPass(renderPass, this::cirrus$drawClouds);
     }
 
     @Unique

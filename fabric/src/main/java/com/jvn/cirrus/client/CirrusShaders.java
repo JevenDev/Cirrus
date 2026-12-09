@@ -6,14 +6,12 @@ import com.jvn.cirrus.Cirrus;
 import com.jvn.cirrus.client.render.CirrusShader;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.renderpearl.api.GpuFormat;
 import com.mojang.renderpearl.api.commands.RenderPass;
 import com.mojang.renderpearl.api.pipeline.ColorTargetState;
 import com.mojang.renderpearl.api.pipeline.CompareOp;
 import com.mojang.renderpearl.api.pipeline.DepthStencilState;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
-import net.minecraft.client.renderer.RenderPipelines;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import java.util.Optional;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.Identifier;
@@ -23,7 +21,6 @@ public final class CirrusShaders {
             "cirrus_clouds",
             DefaultVertexFormat.POSITION_TEX_COLOR_NORMAL,
             CirrusShader.Blend.TRANSLUCENT,
-            CirrusShader.Target.CLOUDS,
             Identifier.withDefaultNamespace("textures/environment/clouds.png"),
             true,
             true,
@@ -50,7 +47,6 @@ public final class CirrusShaders {
             "cirrus_cloud_mask",
             DefaultVertexFormat.POSITION_TEX_COLOR_NORMAL,
             CirrusShader.Blend.NONE,
-            CirrusShader.Target.MAIN,
             Identifier.withDefaultNamespace("textures/environment/clouds.png"),
             false,
             true,
@@ -62,7 +58,6 @@ public final class CirrusShaders {
             "cirrus_aurora",
             DefaultVertexFormat.POSITION,
             CirrusShader.Blend.ADDITIVE,
-            CirrusShader.Target.MAIN,
             Cirrus.texture("environment/aurora_noise.png"),
             true,
             false,
@@ -80,7 +75,6 @@ public final class CirrusShaders {
             "cirrus_milky_way",
             DefaultVertexFormat.POSITION,
             CirrusShader.Blend.TRANSLUCENT,
-            CirrusShader.Target.MAIN,
             Cirrus.texture("environment/milky_way_lookup.png"),
             true,
             false,
@@ -98,7 +92,6 @@ public final class CirrusShaders {
             "cirrus_stars",
             DefaultVertexFormat.POSITION_TEX_COLOR_NORMAL,
             CirrusShader.Blend.TRANSLUCENT,
-            CirrusShader.Target.MAIN,
             Cirrus.texture("environment/north_star.png"),
             true,
             false,
@@ -120,7 +113,6 @@ public final class CirrusShaders {
             "cirrus_end_sky",
             DefaultVertexFormat.POSITION,
             CirrusShader.Blend.TRANSLUCENT,
-            CirrusShader.Target.MAIN,
             Cirrus.texture("environment/end_noise.png"),
             true,
             false,
@@ -153,7 +145,6 @@ public final class CirrusShaders {
             PrimitiveTopology.TRIANGLES,
             DefaultVertexFormat.POSITION_TEX_COLOR_NORMAL,
             CirrusShader.Blend.TRANSLUCENT,
-            CirrusShader.Target.MAIN,
             Cirrus.texture("environment/end_noise.png"),
             true,
             false,
@@ -187,7 +178,6 @@ public final class CirrusShaders {
             PrimitiveTopology.TRIANGLES,
             DefaultVertexFormat.POSITION_TEX_COLOR_NORMAL,
             CirrusShader.Blend.ADDITIVE,
-            CirrusShader.Target.MAIN,
             Cirrus.texture("environment/end_noise.png"),
             true,
             false,
@@ -218,7 +208,6 @@ public final class CirrusShaders {
             "cirrus_lightning_sky",
             DefaultVertexFormat.POSITION,
             CirrusShader.Blend.ADDITIVE,
-            CirrusShader.Target.MAIN,
             null,
             true,
             false,
@@ -226,17 +215,17 @@ public final class CirrusShaders {
             uniform("CirrusLightningSkyIntensity", 1, 0.0F)
     );
 
-    private static final RenderPipeline CLEAR_SUN_MASK = RenderPipelines.register(RenderPipeline.builder()
+    private static final RenderPipeline CLEAR_SUN_MASK = RenderPipeline.builder()
             .withLocation(Cirrus.id("pipeline/clear_sun_mask"))
             .withVertexShader(Cirrus.id("core/cirrus_clear_depth"))
             .withFragmentShader(Cirrus.id("core/cirrus_clear_depth"))
             .withPrimitiveTopology(PrimitiveTopology.TRIANGLES)
             .withCull(false)
             .withColorTargetState(new ColorTargetState(
-                    Optional.empty(), GpuFormat.RGBA8_UNORM, ColorTargetState.WRITE_NONE
+                    Optional.empty(), ColorTargetState.WRITE_NONE
             ))
             .withDepthStencilState(new DepthStencilState(CompareOp.ALWAYS_PASS, true))
-            .build());
+            .build();
 
     private static final CirrusShader[] ALL = {
             CLOUDS, CLOUD_MASK, AURORA, MILKY_WAY, STARS, END_SKY, END_GLASS, END_BEAMS, LIGHTNING_SKY
@@ -247,12 +236,8 @@ public final class CirrusShaders {
     private CirrusShaders() {
     }
 
-    public static void initialize() {
-        // Forces pipeline registration during client initialization.
-    }
-
     public static void clearSunMask(RenderPass renderPass) {
-        renderPass.setPipeline(RenderSystem.getCompiledPipeline(CLEAR_SUN_MASK));
+        renderPass.setPipeline(RenderSystem.getCompiledPipeline(CLEAR_SUN_MASK, renderPass.activeSubpass()));
         renderPass.draw(3, 1, 0, 0);
     }
 

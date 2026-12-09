@@ -16,20 +16,22 @@ import com.jvn.cirrus.client.util.CirrusShaderUniforms;
 import com.jvn.cirrus.client.render.CirrusUniform;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
 import com.mojang.blaze3d.platform.NativeImage;
+import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.ByteBufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.jvn.cirrus.client.render.CirrusVertexBuffer;
-import com.mojang.renderpearl.api.vertex.VertexFormat;
+import com.mojang.blaze3d.vertex.VertexFormat;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import com.jvn.cirrus.client.render.CirrusShader;
-import net.minecraft.client.renderer.texture.DynamicTexture;
+import net.minecraft.client.renderer.texture.TextureResources;
+import net.minecraft.client.renderer.texture.TextureHandle;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.util.Mth;
@@ -77,8 +79,9 @@ public final class CirrusCloudRenderer implements AutoCloseable {
     private final LayerMesh upperMesh = new LayerMesh();
     private final LayerMesh topMesh = new LayerMesh();
     private final LayerMesh[] layers = {lowerMesh, upperMesh, topMesh};
-    private DynamicTexture shaderPackWeatherTexture;
-    private DynamicTexture activeWeatherTexture;
+    private TextureResources shaderPackWeatherTexture;
+    private TextureHandle activeWeatherTexture;
+    private NativeImage shaderPackWeatherPixels;
     private int[] baseCloudPixels;
     private int cloudTextureWidth;
     private int cloudTextureHeight;
@@ -306,7 +309,7 @@ public final class CirrusCloudRenderer implements AutoCloseable {
         frustumMatrix.transformDirection(moonViewDirection).normalize();
         float rainLevel = smoothWeatherLevel(level.getRainLevel(partialTick));
         float thunderLevel = smoothWeatherLevel(level.getThunderLevel(partialTick));
-        DynamicTexture cloudTexture = activeWeatherTexture;
+        TextureHandle cloudTexture = activeWeatherTexture;
         LightningState lightning = lightningState(
                 level,
                 frustumMatrix,
@@ -429,7 +432,7 @@ public final class CirrusCloudRenderer implements AutoCloseable {
                         || livingEntity.hasEffect(MobEffects.DARKNESS))) {
             return true;
         }
-        if (minecraft.gameRenderer.mainCamera().getFluidInCamera() != FogType.NONE) {
+        if (minecraft.gameRenderer.mainCamera().getFogType() != FogType.NONE) {
             return true;
         }
         return minecraft.gui.hud.getBossOverlay().shouldCreateWorldFog();
@@ -534,7 +537,7 @@ public final class CirrusCloudRenderer implements AutoCloseable {
             float rainLevel,
             float thunderLevel,
             LightningState lightning,
-            DynamicTexture cloudTexture
+            TextureHandle cloudTexture
     ) {
         if (mesh.buffer == null) {
             return;
@@ -602,10 +605,7 @@ public final class CirrusCloudRenderer implements AutoCloseable {
             return true;
         }
 
-        NativeImage output = shaderPackWeatherTexture.getPixels();
-        if (output == null) {
-            return false;
-        }
+        NativeImage output = shaderPackWeatherPixels;
         float rainWeight = rainCoverage / 255.0F;
         float thunderWeight = thunderCoverage / 255.0F;
         for (int y = 0; y < cloudTextureHeight; y++) {
@@ -628,7 +628,9 @@ public final class CirrusCloudRenderer implements AutoCloseable {
                 );
             }
         }
-        shaderPackWeatherTexture.upload();
+        output.writeToGpuTexture(
+                RenderSystem.getDevice().createCommandEncoder(), shaderPackWeatherTexture.texture()
+        );
         cachedRainCoverage = rainCoverage;
         cachedThunderCoverage = thunderCoverage;
         return true;
@@ -656,9 +658,9 @@ public final class CirrusCloudRenderer implements AutoCloseable {
                     baseCloudPixels[y * cloudTextureWidth + x] = source.getPixel(x, y);
                 }
             }
-            shaderPackWeatherTexture = new DynamicTexture(
-                    () -> "Cirrus shader-pack weather cloud texture",
-                    new NativeImage(cloudTextureWidth, cloudTextureHeight, false)
+            shaderPackWeatherPixels = new NativeImage(cloudTextureWidth, cloudTextureHeight, false);
+            shaderPackWeatherTexture = TextureResources.from2dImage(
+                    () -> "Cirrus shader-pack weather cloud texture", shaderPackWeatherPixels
             );
             return true;
         } catch (IOException exception) {
@@ -691,7 +693,7 @@ public final class CirrusCloudRenderer implements AutoCloseable {
     }
 
     private static int coverageLevel(float coverage) {
-        return Mth.clamp(Math.round(coverage * 255.0F), 0, 255);
+        return Math.clamp(Math.round(coverage * 255.0F), 0, 255);
     }
 
     private static double wrapSample(double sample) {
@@ -708,7 +710,7 @@ public final class CirrusCloudRenderer implements AutoCloseable {
 
     private static float celestialSunWeight(float sunHeight) {
         float transitionHeight = Mth.sin(TWILIGHT_TRANSITION);
-        float blend = Mth.clamp(
+        float blend = Math.clamp(
                 (sunHeight + transitionHeight) / (2.0F * transitionHeight),
                 0.0F,
                 1.0F
@@ -737,10 +739,10 @@ public final class CirrusCloudRenderer implements AutoCloseable {
                 || CirrusShaderPackCompat.disables(CirrusConfig.DISABLE_LIGHTNING_WITH_SHADER_PACK)
                 || Minecraft.getInstance().options.hideLightningFlash().get()
                 ? 0.0F
-                : Mth.clamp(1.0F - (nearestLightning.tickCount + partialTick) / 3.0F, 0.0F, 1.0F)
+                : Math.clamp(1.0F - (nearestLightning.tickCount + partialTick) / 3.0F, 0.0F, 1.0F)
                         * CirrusConfig.LIGHTNING_CLOUD_FLASH_OPACITY.get().floatValue();
         Vector3f viewUp = frustumMatrix.transformDirection(new Vector3f(0.0F, 1.0F, 0.0F)).normalize();
-        float radius = Mth.clamp(cloudRenderDistance * 0.70F, 320.0F, 768.0F);
+        float radius = Math.clamp(cloudRenderDistance * 0.70F, 320.0F, 768.0F);
         if (intensity <= 0.0F || nearestLightning == null) {
             return new LightningState(0.0F, new Vector3f(), viewUp, radius);
         }
@@ -1051,6 +1053,10 @@ public final class CirrusCloudRenderer implements AutoCloseable {
             shaderPackWeatherTexture.close();
             shaderPackWeatherTexture = null;
         }
+        if (shaderPackWeatherPixels != null) {
+            shaderPackWeatherPixels.close();
+            shaderPackWeatherPixels = null;
+        }
         activeWeatherTexture = null;
         baseCloudPixels = null;
         cloudTextureWidth = 0;
@@ -1098,7 +1104,7 @@ public final class CirrusCloudRenderer implements AutoCloseable {
                 case UPPER -> 0.08F;
                 case TOP -> 0.06F;
             };
-            return Mth.clamp(baseOpacity + rainLevel * rainBoost + thunderLevel * thunderBoost, 0.0F, 1.0F);
+            return Math.clamp(baseOpacity + rainLevel * rainBoost + thunderLevel * thunderBoost, 0.0F, 1.0F);
         }
     }
 
@@ -1129,7 +1135,7 @@ public final class CirrusCloudRenderer implements AutoCloseable {
                 return 1.0F;
             }
             float distance = (float)Math.sqrt(x * x + z * z);
-            return Mth.clamp((fadeEnd - distance) / (fadeEnd - fadeStart), 0.0F, 1.0F);
+            return Math.clamp((fadeEnd - distance) / (fadeEnd - fadeStart), 0.0F, 1.0F);
         }
     }
 

@@ -16,7 +16,7 @@ import com.mojang.blaze3d.vertex.ByteBufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.MeshData;
 import com.jvn.cirrus.client.render.CirrusVertexBuffer;
-import com.mojang.renderpearl.api.vertex.VertexFormat;
+import com.mojang.blaze3d.vertex.VertexFormat;
 import net.minecraft.client.multiplayer.ClientLevel;
 import com.jvn.cirrus.client.render.CirrusShader;
 import net.minecraft.util.Mth;
@@ -250,7 +250,7 @@ public final class CirrusStarRenderer implements AutoCloseable {
             // one reservation keeps the write pointer valid for the entire field
             writeStarField(storage.reserve(byteCount), format);
             var mode = PrimitiveTopology.QUADS;
-            var mesh = new MeshData(storage.build(), new MeshData.DrawState(format, vertexCount,
+            var mesh = new MeshData(storage.build(), new MeshData.DrawState(vertexCount,
                     mode.indexCount(vertexCount), mode, IndexType.least(vertexCount)));
             starBuffer = new CirrusVertexBuffer();
             starBuffer.upload(mesh);
@@ -333,7 +333,7 @@ public final class CirrusStarRenderer implements AutoCloseable {
     }
 
     private static byte packNormal(float component) {
-        return (byte)(Mth.clamp(component, -1.0F, 1.0F) * 127.0F);
+        return (byte)(Math.clamp(component, -1.0F, 1.0F) * 127.0F);
     }
 
     private void prepareShootingStars() {

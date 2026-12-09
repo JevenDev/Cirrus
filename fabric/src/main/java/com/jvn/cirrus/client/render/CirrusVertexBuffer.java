@@ -8,7 +8,7 @@ import com.mojang.blaze3d.vertex.ByteBufferBuilder;
 import com.mojang.blaze3d.vertex.MeshData;
 import java.util.Objects;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.texture.AbstractTexture;
+import net.minecraft.client.renderer.texture.TextureHandle;
 import org.joml.Matrix4f;
 
 public final class CirrusVertexBuffer implements AutoCloseable {
@@ -52,7 +52,7 @@ public final class CirrusVertexBuffer implements AutoCloseable {
             Matrix4f modelView,
             Matrix4f projection,
             CirrusShader shader,
-            AbstractTexture textureOverride
+            TextureHandle textureOverride
     ) {
         drawWithShader(
                 modelView, projection, shader, CirrusShader.DrawMode.COLOR, null, textureOverride
@@ -82,7 +82,7 @@ public final class CirrusVertexBuffer implements AutoCloseable {
             Matrix4f projection,
             CirrusShader shader,
             CirrusShader.DrawMode mode,
-            AbstractTexture textureOverride
+            TextureHandle textureOverride
     ) {
         drawWithShader(modelView, projection, shader, mode, null, textureOverride);
     }
@@ -93,21 +93,18 @@ public final class CirrusVertexBuffer implements AutoCloseable {
             CirrusShader shader,
             CirrusShader.DrawMode mode,
             ScissorBox scissor,
-            AbstractTexture textureOverride
+            TextureHandle textureOverride
     ) {
         if (vertexBuffer == null || drawState == null) {
             return;
         }
 
-        if (CirrusRenderContext.oitStage() != null && mode != CirrusShader.DrawMode.COLOR) {
-            return;
-        }
         Minecraft minecraft = Minecraft.getInstance();
         RenderPass pass = Objects.requireNonNull(CirrusRenderContext.renderPass());
         GpuBufferSlice matrices = shader.writeMatrices(modelView, projection);
         GpuBufferSlice parameters = shader.writeParameters();
         GpuBufferSlice cloudOffset = shader.writeCloudOffset();
-        pass.setPipeline(RenderSystem.getCompiledPipeline(shader.pipeline(mode)));
+        pass.setPipeline(RenderSystem.getCompiledPipeline(shader.pipeline(mode), pass.activeSubpass()));
         if (shader.usesVanillaFog()) {
             pass.setUniform("Fog", RenderSystem.getShaderFog());
         }
@@ -122,10 +119,10 @@ public final class CirrusVertexBuffer implements AutoCloseable {
             pass.setUniform("CirrusCloudOffset", cloudOffset);
         }
         if (textureOverride != null || shader.texture() != null) {
-            AbstractTexture texture = textureOverride != null
+            TextureHandle texture = textureOverride != null
                     ? textureOverride
                     : minecraft.getTextureManager().getTexture(shader.texture());
-            pass.setUniform("Sampler0", texture.getTextureView(), texture.getSampler());
+            pass.setUniform("Sampler0", texture.textureView(), texture.sampler());
         }
         pass.setVertexBuffer(0, vertexBuffer.slice());
         if (indexBuffer != null) {

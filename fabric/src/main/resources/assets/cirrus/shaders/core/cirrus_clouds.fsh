@@ -2,7 +2,6 @@
 #extension GL_ARB_separate_shader_objects : require
 
 #include <minecraft:fog.glsl>
-#include <minecraft:oit.glsl>
 
 layout(std140) uniform CirrusMatrices {
     mat4 ModelViewMat;
@@ -39,9 +38,7 @@ layout(location = 2) in vec4 vertexColor;
 layout(location = 3) in vec3 viewDirection;
 layout(location = 4) flat in vec2 cloudNeighborOffset;
 
-#ifndef OIT_ALPHA_ONLY
 layout(location = 0) out vec4 fragColor;
-#endif
 
 const float COS_7_DEGREES = 0.9925462;
 const float COS_30_DEGREES = 0.8660254;
@@ -224,11 +221,5 @@ void main() {
         color.a *= 1.0 - linear_fog_value(vertexDistance, 0.0, FogCloudsEnd);
     }
     color.a *= CirrusTimeOpacity;
-    #ifdef OIT_ALPHA_ONLY
-    executeAlphaOnlyPhase(gl_FragCoord.z, color.a);
-    #elif defined(OIT_ACCUMULATE)
-    fragColor = sampleColorForAccumulation(color);
-    #else
     fragColor = color;
-    #endif
 }

@@ -8,14 +8,15 @@ import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
 import com.mojang.renderpearl.api.pipeline.BlendFunction;
 import com.mojang.renderpearl.api.pipeline.ColorTargetState;
 import com.mojang.renderpearl.api.pipeline.DepthStencilState;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.renderpearl.api.pipeline.CompareOp;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.BindGroupLayouts;
+import net.minecraft.client.renderer.pipeline.RenderPipelines;
 import net.minecraft.client.renderer.SubmitNodeCollector;
-import net.minecraft.client.renderer.oit.OitPipelineSet;
+import net.minecraft.client.renderer.oit.OitStage;
 import net.minecraft.client.renderer.rendertype.RenderSetup;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.util.Mth;
@@ -24,56 +25,19 @@ import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 
 import java.util.ArrayList;
-import java.util.List;
+import java.util.EnumMap;
 import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 public final class CirrusLightningRenderer {
     private static final int TRUNK_STEPS = 24;
     private static final Vec3 WORLD_UP = new Vec3(0.0, 1.0, 0.0);
     private static final Vec3 WORLD_EAST = new Vec3(1.0, 0.0, 0.0);
-    private static final RenderPipeline GLOW_PIPELINE = RenderPipelines.register(
-            RenderPipeline.builder(RenderPipelines.MATRICES_FOG_SNIPPET)
-                    .withLocation(Cirrus.id("pipeline/lightning_glow"))
-                    .withVertexShader("core/rendertype_lightning")
-                    .withFragmentShader("core/rendertype_lightning")
-                    .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
-                    .withCull(false)
-                    .withDepthStencilState(new DepthStencilState(CompareOp.GREATER_THAN_OR_EQUAL, false))
-                    .withVertexBinding(0, DefaultVertexFormat.POSITION_COLOR)
-                    .withPrimitiveTopology(PrimitiveTopology.QUADS)
-                    .build()
-    );
-    private static final RenderPipeline CORE_PIPELINE = RenderPipelines.register(
-            RenderPipeline.builder(RenderPipelines.MATRICES_FOG_SNIPPET)
-                    .withLocation(Cirrus.id("pipeline/lightning_core"))
-                    .withVertexShader("core/rendertype_lightning")
-                    .withFragmentShader("core/rendertype_lightning")
-                    .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
-                    .withCull(false)
-                    .withDepthStencilState(DepthStencilState.DEFAULT)
-                    .withVertexBinding(0, DefaultVertexFormat.POSITION_COLOR)
-                    .withPrimitiveTopology(PrimitiveTopology.QUADS)
-                    .build()
-    );
-    private static final RenderType GLOW_RENDER_TYPE = RenderType.create(
-            "cirrus_lightning_glow",
-            RenderSetup.builder(GLOW_PIPELINE)
-                    .setOitPipelines(RenderPipelines.register(OitPipelineSet.builder(
-                            "cirrus_lightning_glow", RenderPipeline.builder(RenderPipelines.LIGHTNING_SNIPPET)
-                                    .withCull(false)
-                    ).build()))
-                    .createRenderSetup()
-    );
-    private static final RenderType CORE_RENDER_TYPE = RenderType.create(
-            "cirrus_lightning_core",
-            RenderSetup.builder(CORE_PIPELINE)
-                    .setOitPipelines(RenderPipelines.register(OitPipelineSet.builder(
-                            "cirrus_lightning_core", RenderPipeline.builder(RenderPipelines.LIGHTNING_SNIPPET)
-                                    .withCull(false)
-                    ).build()))
-                    .createRenderSetup()
-    );
+    private static final Map<OitStage, RenderPipeline> OIT_PIPELINES = new EnumMap<>(OitStage.class);
+    private static final RenderType GLOW_RENDER_TYPE = createRenderType("lightning_glow", false);
+    private static final RenderType CORE_RENDER_TYPE = createRenderType("lightning_core", true);
     private static final Map<Long, CachedGeometry> GEOMETRY_CACHE =
             new LinkedHashMap<>(64, 0.75F, true) {
                 @Override
@@ -85,8 +49,36 @@ public final class CirrusLightningRenderer {
     private CirrusLightningRenderer() {
     }
 
-    public static void initialize() {
-        // Forces the custom lightning pipelines to register during client initialization.
+    private static RenderType createRenderType(String name, boolean depthWrite) {
+        RenderPipeline classic = lightningPipeline(name)
+                .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
+                .withDepthStencilState(new DepthStencilState(CompareOp.GREATER_THAN_OR_EQUAL, depthWrite))
+                .build();
+        return RenderType.create("cirrus_" + name, RenderSetup.builder(stage ->
+                stage == null ? classic : OIT_PIPELINES.computeIfAbsent(stage, CirrusLightningRenderer::oitPipeline)
+        ).createRenderSetup());
+    }
+
+    private static RenderPipeline oitPipeline(OitStage stage) {
+        return lightningPipeline("lightning_oit_" + stage.name().toLowerCase(Locale.ROOT))
+                .withSnippet(switch (stage) {
+                    case DEPTH_BOUNDS -> RenderPipelines.OIT_DEPTH_BOUNDS_SNIPPET;
+                    case TRANSMITTANCE -> RenderPipelines.OIT_TRANSMITTANCE_SNIPPET;
+                    case ACCUMULATE -> RenderPipelines.OIT_ACCUMULATE_SNIPPET;
+                }).build();
+    }
+
+    private static RenderPipeline.Builder lightningPipeline(String name) {
+        return RenderPipeline.builder(RenderPipelines.GLOBALS_SNIPPET)
+                .withLocation(Cirrus.id("pipeline/" + name))
+                .withVertexShader("core/rendertype_lightning")
+                .withFragmentShader("core/rendertype_lightning")
+                .withBindGroupLayout(BindGroupLayouts.PROJECTION)
+                .withBindGroupLayout(BindGroupLayouts.DYNAMIC_TRANSFORMS)
+                .withBindGroupLayout(BindGroupLayouts.FOG)
+                .withCull(false)
+                .withVertexBinding(0, DefaultVertexFormat.POSITION_COLOR)
+                .withPrimitiveTopology(PrimitiveTopology.QUADS);
     }
 
     public static void submit(
@@ -301,7 +293,7 @@ public final class CirrusLightningRenderer {
             float alpha,
             boolean hotCore
     ) {
-        float clampedAlpha = Mth.clamp(alpha, 0.0F, 1.0F);
+        float clampedAlpha = Math.clamp(alpha, 0.0F, 1.0F);
         for (Segment segment : segments) {
             float branchAlpha = clampedAlpha * segment.fromBrightness();
             float branchTint = hotCore
@@ -319,7 +311,7 @@ public final class CirrusLightningRenderer {
                     red * branchTint,
                     green * branchTint,
                     blue,
-                    Mth.clamp(branchAlpha, 0.0F, 1.0F)
+                    Math.clamp(branchAlpha, 0.0F, 1.0F)
             );
         }
     }

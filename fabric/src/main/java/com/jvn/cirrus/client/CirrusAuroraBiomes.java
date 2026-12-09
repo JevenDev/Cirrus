@@ -9,7 +9,6 @@ import com.jvn.cirrus.client.util.CirrusEasing;
 import net.minecraft.core.Holder;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.ResourceManager;
-import net.minecraft.util.Mth;
 import net.minecraft.world.level.biome.Biome;
 
 import java.io.IOException;
@@ -90,7 +89,7 @@ public final class CirrusAuroraBiomes {
         if (!CirrusConfig.AURORA_COLD_BIOMES_ONLY.get()) {
             return 1.0F;
         }
-        float cold = Mth.clamp((0.15F - biome.value().getBaseTemperature()) / 0.15F, 0.0F, 1.0F);
+        float cold = Math.clamp((0.15F - biome.value().getBaseTemperature()) / 0.15F, 0.0F, 1.0F);
         return CirrusEasing.smoothstep(cold);
     }
 

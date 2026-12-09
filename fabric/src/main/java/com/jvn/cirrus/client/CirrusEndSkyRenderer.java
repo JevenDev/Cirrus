@@ -9,7 +9,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.jvn.cirrus.client.render.CirrusVertexBuffer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.renderer.texture.AbstractTexture;
+import net.minecraft.client.renderer.texture.TextureHandle;
 import net.minecraft.resources.Identifier;
 import com.jvn.cirrus.client.render.CirrusShader;
 import net.minecraft.util.Mth;
@@ -91,7 +91,7 @@ public final class CirrusEndSkyRenderer implements AutoCloseable {
             clearGlass(CirrusShaders.endGlass());
             clearGlass(CirrusShaders.endBeams());
         }
-        AbstractTexture skyTexture = customSky ? null
+        TextureHandle skyTexture = customSky ? null
                 : Minecraft.getInstance().getTextureManager().getTexture(VANILLA_END_SKY_TEXTURE);
         configureSky(shader, ticks + partialTick);
         PoseStack poseStack = new PoseStack();
@@ -157,7 +157,7 @@ public final class CirrusEndSkyRenderer implements AutoCloseable {
     }
 
     private void renderGlass(
-            Matrix4f modelViewMatrix, Matrix4f projectionMatrix, float ticks, AbstractTexture skyTexture
+            Matrix4f modelViewMatrix, Matrix4f projectionMatrix, float ticks, TextureHandle skyTexture
     ) {
         CirrusShader shader = CirrusShaders.endGlass();
         float opacity = veil == null ? 0.0F : veil.opacity(ticks);

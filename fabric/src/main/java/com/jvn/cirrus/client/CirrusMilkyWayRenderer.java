@@ -9,7 +9,6 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.jvn.cirrus.client.render.CirrusVertexBuffer;
 import net.minecraft.client.multiplayer.ClientLevel;
 import com.jvn.cirrus.client.render.CirrusShader;
-import net.minecraft.util.Mth;
 import org.joml.Matrix4f;
 
 public final class CirrusMilkyWayRenderer implements AutoCloseable {
@@ -34,9 +33,9 @@ public final class CirrusMilkyWayRenderer implements AutoCloseable {
             return;
         }
 
-        float nightStrength = Mth.clamp(CirrusRenderContext.starBrightness(level, partialTick) * 1.6F, 0.0F, 1.0F);
-        float rain = Mth.clamp(level.getRainLevel(partialTick), 0.0F, 1.0F);
-        float thunder = Mth.clamp(level.getThunderLevel(partialTick), 0.0F, 1.0F);
+        float nightStrength = Math.clamp(CirrusRenderContext.starBrightness(level, partialTick) * 1.6F, 0.0F, 1.0F);
+        float rain = Math.clamp(level.getRainLevel(partialTick), 0.0F, 1.0F);
+        float thunder = Math.clamp(level.getThunderLevel(partialTick), 0.0F, 1.0F);
         float weatherVisibility = (1.0F - rain * 0.88F) * (1.0F - thunder * 0.12F);
         float milkyWayIntensity = milkyWayEnabled
                 ? nightStrength

@@ -12,28 +12,45 @@ import com.jvn.cirrus.client.CirrusRenderers;
 import com.jvn.cirrus.client.CirrusShaders;
 import com.jvn.cirrus.client.compat.distanthorizons.DistantHorizonsCompat;
 import com.jvn.cirrus.client.render.CirrusRenderContext;
-import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import com.mojang.blaze3d.framegraph.FrameGraphBuilder;
 import com.mojang.blaze3d.resource.GraphicsResourceAllocator;
+import com.mojang.blaze3d.resource.RenderTargetDescriptor;
+import com.mojang.blaze3d.resource.ResourceDescriptor;
+import com.mojang.blaze3d.resource.ResourceHandle;
+import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
+import com.mojang.renderpearl.api.commands.CommandEncoder;
+import com.mojang.renderpearl.api.commands.RenderPass;
+import com.mojang.renderpearl.api.pipeline.RenderPassLayout;
+import com.mojang.renderpearl.api.textures.GpuTextureView;
 import net.minecraft.client.Camera;
 import net.minecraft.client.CloudStatus;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.LevelRenderer;
-import net.minecraft.client.renderer.state.OptionsRenderState;
+import net.minecraft.client.renderer.LevelTargetBundle;
+import net.minecraft.client.renderer.RenderPassLayouts;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import org.joml.Matrix4f;
-import org.joml.Vector4f;
+import org.joml.Vector4fc;
+import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+import java.util.Optional;
+import java.util.OptionalDouble;
 import java.util.function.BiConsumer;
+import java.util.function.Supplier;
 
 @Mixin(LevelRenderer.class)
 public abstract class LevelRendererCloudMixin {
+    @Shadow @Final private LevelTargetBundle targets;
+
     @Unique private CloudStatus cirrus$lastCloudMode;
     @Unique private final BiConsumer<float[], float[]> cirrus$renderCloudsIntoDistantHorizons =
             this::cirrus$renderCloudsIntoDistantHorizons;
@@ -46,8 +63,6 @@ public abstract class LevelRendererCloudMixin {
             boolean renderBlockOutline,
             CameraRenderState cameraState,
             GpuBufferSlice shaderFog,
-            Vector4f fogColor,
-            boolean renderSky,
             boolean consistentDepthRequired,
             CallbackInfo ci
     ) {
@@ -64,7 +79,7 @@ public abstract class LevelRendererCloudMixin {
         Camera camera = minecraft.gameRenderer.mainCamera();
         CirrusRenderContext.capture(
                 level, camera, new Matrix4f(cameraState.viewRotationMatrix),
-                cameraState.projectionMatrix, fogColor, partialTick, worldTicks, cloudTicks
+                cameraState.projectionMatrix, cameraState.fogData.color, partialTick, worldTicks, cloudTicks
         );
         CirrusCloudAttachment.updateRenderTicks(cloudTicks);
         if (CirrusSky.enabled(level) && Level.END.equals(level.dimension())
@@ -104,8 +119,6 @@ public abstract class LevelRendererCloudMixin {
             boolean renderBlockOutline,
             CameraRenderState cameraState,
             GpuBufferSlice shaderFog,
-            Vector4f fogColor,
-            boolean renderSky,
             boolean consistentDepthRequired,
             CallbackInfo ci
     ) {
@@ -113,16 +126,34 @@ public abstract class LevelRendererCloudMixin {
         CirrusRenderContext.clear();
     }
 
-    @Redirect(
-            method = {"addMainPass", "prepareTranslucents", "executeOit", "executeClassicTransparency"},
-            at = @At(
-                    value = "FIELD",
-                    target = "Lnet/minecraft/client/renderer/state/OptionsRenderState;cloudStatus:Lnet/minecraft/client/CloudStatus;"
-            )
-    )
-    private CloudStatus cirrus$keepCloudPassEnabled(OptionsRenderState options) {
-        CloudStatus status = options.cloudStatus;
-        return CirrusCloudMode.isActive(status) ? CloudStatus.FAST : status;
+    @WrapOperation(method = "render", at = @At(
+            value = "INVOKE",
+            target = "Lcom/mojang/blaze3d/framegraph/FrameGraphBuilder;createInternal(Ljava/lang/String;Lcom/mojang/blaze3d/resource/ResourceDescriptor;)Lcom/mojang/blaze3d/resource/ResourceHandle;"
+    ))
+    private ResourceHandle<?> cirrus$addSkyDepth(
+            FrameGraphBuilder frame, String name, ResourceDescriptor<?> descriptor, Operation<ResourceHandle<?>> original
+    ) {
+        // improved fog renders the sky separately and the sun mask needs a depth attachment
+        if ("sky".equals(name) && descriptor instanceof RenderTargetDescriptor sky) {
+            return original.call(frame, name, new RenderTargetDescriptor(
+                    sky.width(), sky.height(), sky.color(), RenderTargetDescriptor.TextureProperties.DEFAULT_DEPTH
+            ));
+        }
+        return original.call(frame, name, descriptor);
+    }
+
+    @WrapOperation(method = "lambda$addSkyPass$0", at = @At(
+            value = "INVOKE",
+            target = "Lcom/mojang/renderpearl/api/commands/CommandEncoder;createRenderPass(Ljava/util/function/Supplier;Lcom/mojang/renderpearl/api/pipeline/RenderPassLayout;Lcom/mojang/renderpearl/api/textures/GpuTextureView;Ljava/util/Optional;)Lcom/mojang/renderpearl/api/commands/RenderPass;"
+    ))
+    private RenderPass cirrus$attachSkyDepth(
+            CommandEncoder encoder, Supplier<String> label, RenderPassLayout layout, GpuTextureView color,
+            Optional<Vector4fc> clearColor, Operation<RenderPass> original
+    ) {
+        GpuTextureView depth = targets.sky.get().getDepthTextureView();
+        return depth == null
+                ? original.call(encoder, label, layout, color, clearColor)
+                : encoder.createRenderPass(label, RenderPassLayouts.COLOR_DEPTH, color, clearColor, depth, OptionalDouble.of(0.0));
     }
 
     @Unique

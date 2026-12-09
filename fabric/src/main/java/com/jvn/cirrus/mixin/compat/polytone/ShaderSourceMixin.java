@@ -5,6 +5,7 @@ import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.mojang.renderpearl.api.pipeline.ShaderType;
 import net.minecraft.client.renderer.ShaderManager;
 import net.minecraft.resources.Identifier;
+import net.minecraft.resources.FileToIdConverter;
 import net.minecraft.server.packs.resources.Resource;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -16,6 +17,6 @@ public abstract class ShaderSourceMixin {
     ))
     private static String cirrus$celestialDirections(String source, Identifier location, Resource resource, ShaderType type) {
         return type == ShaderType.FRAGMENT
-                ? SunbathingShaderCompat.adapt(type.idConverter().fileToId(location).toString(), source) : source;
+                ? SunbathingShaderCompat.adapt(new FileToIdConverter("shaders", type.getExtension()).fileToId(location).toString(), source) : source;
     }
 }

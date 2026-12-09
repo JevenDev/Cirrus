@@ -69,9 +69,9 @@ public final class CirrusAuroraRenderer implements AutoCloseable {
         }
 
         float shaderTime = updateAnimationTime(level, partialTick, ticks);
-        float nightStrength = Mth.clamp(CirrusRenderContext.starBrightness(level, partialTick) * 2.0F, 0.0F, 1.0F);
-        float rain = Mth.clamp(level.getRainLevel(partialTick), 0.0F, 1.0F);
-        float thunder = Mth.clamp(level.getThunderLevel(partialTick), 0.0F, 1.0F);
+        float nightStrength = Math.clamp(CirrusRenderContext.starBrightness(level, partialTick) * 2.0F, 0.0F, 1.0F);
+        float rain = Math.clamp(level.getRainLevel(partialTick), 0.0F, 1.0F);
+        float thunder = Math.clamp(level.getThunderLevel(partialTick), 0.0F, 1.0F);
         float weatherVisibility = (1.0F - rain * 0.82F) * (1.0F - thunder * 0.18F);
         float visibleIntensity = nightStrength
                 * weatherVisibility

@@ -43,7 +43,7 @@ public final class CirrusSky {
                 && CirrusConfig.FOG_USES_HORIZON_COLOR.get()
                 && !CirrusShaderPackCompat.disables(CirrusConfig.DISABLE_HORIZON_FOG_WITH_SHADER_PACK)
                 && CirrusConfig.SKY_GRADIENTS_ENABLED.get()
-                && camera.getFluidInCamera() == FogType.NONE
+                && camera.getFogType() == FogType.NONE
                 && Level.OVERWORLD.equals(level.dimension())
                 && !hasVisibilityEffect(camera);
     }

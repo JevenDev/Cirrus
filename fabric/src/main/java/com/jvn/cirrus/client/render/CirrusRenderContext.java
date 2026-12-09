@@ -5,7 +5,6 @@ import com.jvn.cirrus.client.util.CirrusCelestialRenderState;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import com.mojang.renderpearl.api.commands.RenderPass;
-import net.minecraft.client.renderer.oit.OitStage;
 import net.minecraft.world.attribute.EnvironmentAttributes;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
@@ -14,7 +13,6 @@ import org.joml.Vector4fc;
 
 public final class CirrusRenderContext {
     private static RenderPass renderPass;
-    private static OitStage oitStage;
     private static ClientLevel level;
     private static Camera camera;
     private static Matrix4f frustumMatrix;
@@ -30,25 +28,18 @@ public final class CirrusRenderContext {
     private CirrusRenderContext() {
     }
 
-    public static void renderInPass(RenderPass pass, OitStage stage, Runnable render) {
+    public static void renderInPass(RenderPass pass, Runnable render) {
         RenderPass previousPass = renderPass;
-        OitStage previousStage = oitStage;
         renderPass = pass;
-        oitStage = stage;
         try {
             render.run();
         } finally {
             renderPass = previousPass;
-            oitStage = previousStage;
         }
     }
 
     static RenderPass renderPass() {
         return renderPass;
-    }
-
-    public static OitStage oitStage() {
-        return oitStage;
     }
 
     public static void captureWorldProjection(Matrix4f capturedProjection) {

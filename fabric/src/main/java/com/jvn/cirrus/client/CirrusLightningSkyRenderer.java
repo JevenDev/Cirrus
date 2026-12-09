@@ -10,7 +10,6 @@ import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import com.jvn.cirrus.client.render.CirrusShader;
-import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LightningBolt;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
@@ -40,7 +39,7 @@ public final class CirrusLightningSkyRenderer implements AutoCloseable {
         if (lightning == null) {
             return;
         }
-        float intensity = Mth.clamp(1.0F - (lightning.tickCount + partialTick) / 3.0F, 0.0F, 1.0F);
+        float intensity = Math.clamp(1.0F - (lightning.tickCount + partialTick) / 3.0F, 0.0F, 1.0F);
         if (intensity < 0.002F) {
             return;
         }

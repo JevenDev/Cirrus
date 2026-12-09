@@ -3,6 +3,7 @@ package com.jvn.cirrus.client.compat.distanthorizons;
 import com.jvn.cirrus.Cirrus;
 import com.jvn.cirrus.client.render.CirrusRenderContext;
 import com.mojang.renderpearl.api.commands.RenderPass;
+import net.minecraft.client.renderer.RenderPassLayouts;
 import java.util.Optional;
 import java.util.OptionalDouble;
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -65,11 +66,11 @@ public final class DistantHorizonsApiCompat {
         int readFramebuffer = openGl ? GL11.glGetInteger(GL30.GL_READ_FRAMEBUFFER_BINDING) : 0;
         try {
             try (RenderPass pass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(
-                    () -> "Cirrus Distant Horizons clouds", target.colorView(), Optional.empty(),
+                    () -> "Cirrus Distant Horizons clouds", RenderPassLayouts.COLOR_DEPTH, target.colorView(), Optional.empty(),
                     target.depthView(), OptionalDouble.empty()
             )) {
                 cloudCallbackInvoked = true;
-                CirrusRenderContext.renderInPass(pass, null,
+                CirrusRenderContext.renderInPass(pass,
                         () -> callback.accept(DH_PROJECTION_MATRIX_VALUES, DH_MODEL_VIEW_MATRIX_VALUES));
             }
         } finally {
