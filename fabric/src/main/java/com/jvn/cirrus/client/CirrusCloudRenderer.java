@@ -78,6 +78,7 @@ public final class CirrusCloudRenderer implements AutoCloseable {
     private final LayerMesh topMesh = new LayerMesh();
     private final LayerMesh[] layers = {lowerMesh, upperMesh, topMesh};
     private DynamicTexture shaderPackWeatherTexture;
+    private DynamicTexture activeWeatherTexture;
     private int[] baseCloudPixels;
     private int cloudTextureWidth;
     private int cloudTextureHeight;
@@ -305,7 +306,7 @@ public final class CirrusCloudRenderer implements AutoCloseable {
         frustumMatrix.transformDirection(moonViewDirection).normalize();
         float rainLevel = smoothWeatherLevel(level.getRainLevel(partialTick));
         float thunderLevel = smoothWeatherLevel(level.getThunderLevel(partialTick));
-        CloudTexture cloudTexture = cloudTexture(shaderPackInUse, rainLevel, thunderLevel);
+        DynamicTexture cloudTexture = activeWeatherTexture;
         LightningState lightning = lightningState(
                 level,
                 frustumMatrix,
@@ -372,7 +373,7 @@ public final class CirrusCloudRenderer implements AutoCloseable {
                 rainLevel,
                 thunderLevel,
                 lightning,
-                cloudTexture.weatherPrecomposed(),
+                cloudTexture != null,
                 level.dimensionType().skybox() == DimensionType.Skybox.OVERWORLD
         );
 
@@ -533,7 +534,7 @@ public final class CirrusCloudRenderer implements AutoCloseable {
             float rainLevel,
             float thunderLevel,
             LightningState lightning,
-            CloudTexture cloudTexture
+            DynamicTexture cloudTexture
     ) {
         if (mesh.buffer == null) {
             return;
@@ -565,33 +566,32 @@ public final class CirrusCloudRenderer implements AutoCloseable {
                         projectionMatrix,
                         shader,
                         CirrusShader.DrawMode.DEPTH_ONLY,
-                        cloudTexture.texture()
+                        cloudTexture
                 );
             }
             mesh.buffer.drawWithShader(
-                    poseStack.last().pose(), projectionMatrix, shader, cloudTexture.texture()
+                    poseStack.last().pose(), projectionMatrix, shader, cloudTexture
             );
         } finally {
             poseStack.popPose();
         }
     }
 
-    private CloudTexture cloudTexture(boolean shaderPackInUse, float rainLevel, float thunderLevel) {
-        if (!shaderPackInUse) {
-            return new CloudTexture(null, false);
+    public void prepareWeatherTexture(ClientLevel level, float partialTick) {
+        activeWeatherTexture = null;
+        if (!CirrusShaderPackCompat.isShaderPackInUse()) {
+            return;
         }
 
         int rainCoverage = coverageLevel(
-                rainLevel * CirrusConfig.RAIN_CLOUD_COVERAGE.get().floatValue()
+                smoothWeatherLevel(level.getRainLevel(partialTick)) * CirrusConfig.RAIN_CLOUD_COVERAGE.get().floatValue()
         );
         int thunderCoverage = coverageLevel(
-                thunderLevel * CirrusConfig.THUNDER_CLOUD_COVERAGE.get().floatValue()
+                smoothWeatherLevel(level.getThunderLevel(partialTick)) * CirrusConfig.THUNDER_CLOUD_COVERAGE.get().floatValue()
         );
-        if ((rainCoverage == 0 && thunderCoverage == 0)
-                || !updateWeatherTexture(rainCoverage, thunderCoverage)) {
-            return new CloudTexture(null, false);
+        if ((rainCoverage != 0 || thunderCoverage != 0) && updateWeatherTexture(rainCoverage, thunderCoverage)) {
+            activeWeatherTexture = shaderPackWeatherTexture;
         }
-        return new CloudTexture(shaderPackWeatherTexture, true);
     }
 
     private boolean updateWeatherTexture(int rainCoverage, int thunderCoverage) {
@@ -1051,6 +1051,7 @@ public final class CirrusCloudRenderer implements AutoCloseable {
             shaderPackWeatherTexture.close();
             shaderPackWeatherTexture = null;
         }
+        activeWeatherTexture = null;
         baseCloudPixels = null;
         cloudTextureWidth = 0;
         cloudTextureHeight = 0;
@@ -1062,9 +1063,6 @@ public final class CirrusCloudRenderer implements AutoCloseable {
     @Override
     public void close() {
         invalidate();
-    }
-
-    private record CloudTexture(DynamicTexture texture, boolean weatherPrecomposed) {
     }
 
     private record LayerDefinition(LayerKind kind, int patternOffsetX, int patternOffsetZ) {

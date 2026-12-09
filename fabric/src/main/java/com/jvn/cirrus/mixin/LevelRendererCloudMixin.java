@@ -91,6 +91,11 @@ public abstract class LevelRendererCloudMixin {
             }
             cirrus$lastCloudMode = mode;
         }
+        if (CirrusCloudMode.isActive(mode) && CirrusRenderContext.hasVisibleClouds()
+                && CirrusCloudDimensions.enabled(level.dimension().identifier())) {
+            // upload shader-pack weather clouds before opening any render passes
+            CirrusRenderers.clouds().prepareWeatherTexture(level, partialTick);
+        }
     }
 
     @Inject(method = "render", at = @At("RETURN"))
