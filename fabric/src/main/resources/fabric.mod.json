@@ -40,7 +40,6 @@
   },
   "suggests": {
     "modmenu": ">=${modmenu_version}",
-    "distanthorizons": ">=${distant_horizons_min_version}",
-    "where_winds_blow": "*"
+    "distanthorizons": ">=${distant_horizons_min_version}"
   }
 }

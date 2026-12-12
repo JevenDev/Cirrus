@@ -5,10 +5,8 @@
   "client": [
     "compat.distanthorizons.LodRendererMixin",
     "compat.polytone.DimensionEffectsManagerMixin",
-    "compat.polytone.PostShaderRendererMixin",
     "compat.polytone.ProgramMixin",
     "compat.polytone.EffectInstanceMixin",
-    "compat.fog.PolytoneCompatMixin",
     "ClientLevelMixin",
     "ClientLevelDataMixin",
     "ClientPacketListenerMixin",
@@ -18,12 +16,7 @@
     "LevelRendererCelestialMixin",
     "LevelRendererCloudMixin",
     "LightningBoltMixin",
-    "LightningBoltRendererMixin",
-    "compat.wherewindsblow.DesertStormRendererMixin",
-    "compat.wherewindsblow.BlizzardRendererMixin",
-    "compat.wherewindsblow.GpuSnowfallRendererMixin",
-    "compat.wherewindsblow.SnowfallRendererMixin",
-    "compat.wherewindsblow.WindReactivePrecipitationRendererMixin"
+    "LightningBoltRendererMixin"
   ],
   "injectors": {
     "defaultRequire": 1

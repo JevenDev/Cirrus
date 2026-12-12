@@ -23,10 +23,7 @@ final class Imb11FogCompat {
         }
         try {
             Object config = ACCESS.getConfig().invoke(null);
-            if (!ACCESS.enabled().getBoolean(config)
-                    || !ACCESS.cloudWhitening().getBoolean(config)
-                    || (boolean)ACCESS.disabledBiome().invoke(null)
-                    || (boolean)ACCESS.disabledByShaders().invoke(null)) {
+            if (ACCESS.disabled().getBoolean(config) || ACCESS.cloudWhiteningDisabled().getBoolean(config)) {
                 return Float.NaN;
             }
             return (float)ACCESS.cloudColor().invoke(null, level.getDayTime() % 24000L);
@@ -41,15 +38,11 @@ final class Imb11FogCompat {
     private static CloudAccess findAccess() {
         try {
             Class<?> config = Class.forName("dev.imb11.fog.config.FogConfig");
-            Class<?> manager = Class.forName("dev.imb11.fog.client.FogManager");
-            Class<?> iris = Class.forName("dev.imb11.fog.client.compat.polytone.IrisCompat");
             Class<?> clouds = Class.forName("dev.imb11.fog.client.util.math.CloudCalculator");
             return new CloudAccess(
                     config.getMethod("getInstance"),
-                    config.getField("enableMod"),
-                    config.getField("enableCloudWhitening"),
-                    manager.getMethod("isInDisabledBiome"),
-                    iris.getMethod("shouldDisableMod"),
+                    config.getField("disableMod"),
+                    config.getField("disableCloudWhitening"),
                     clouds.getMethod("getCloudColor", long.class)
             );
         } catch (ReflectiveOperationException | LinkageError exception) {
@@ -60,10 +53,8 @@ final class Imb11FogCompat {
 
     private record CloudAccess(
             Method getConfig,
-            Field enabled,
-            Field cloudWhitening,
-            Method disabledBiome,
-            Method disabledByShaders,
+            Field disabled,
+            Field cloudWhiteningDisabled,
             Method cloudColor
     ) {
     }

@@ -8,7 +8,7 @@ import org.spongepowered.asm.mixin.Pseudo;
 import org.spongepowered.asm.mixin.injection.At;
 
 @Pseudo
-@Mixin(targets = "net.mehvahdjukaar.polytone.content.dimension.DimensionEffectsManager", remap = false)
+@Mixin(targets = "net.mehvahdjukaar.polytone.dimension.DimensionEffectsManager", remap = false)
 public abstract class DimensionEffectsManagerMixin {
     @ModifyReturnValue(method = "modifyFogColor", at = @At("RETURN"), require = 0)
     private Vec3 cirrus$trackPackFogColor(Vec3 color) {
