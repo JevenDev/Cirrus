@@ -18,6 +18,12 @@ jobs:
           distribution: temurin
           java-version: 21
 
+      - name: Set up Java 17 toolchain
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
@@ -26,3 +32,5 @@ jobs:
 
       - name: Build
         run: ./gradlew build
+        env:
+          JAVA_HOME: ${{ env.JAVA_HOME_21_X64 }}
