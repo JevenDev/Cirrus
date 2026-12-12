@@ -2,7 +2,7 @@ package com.jvn.cirrus.client.util;
 
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
-import com.mojang.blaze3d.vertex.MeshData;
+import com.mojang.blaze3d.vertex.BufferBuilder.RenderedBuffer;
 import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexBuffer;
 import com.mojang.blaze3d.vertex.VertexFormat;
@@ -83,7 +83,8 @@ public final class CirrusEndGlassMesh {
                 shards.add(face);
             }
         }
-        BufferBuilder builder = Tesselator.getInstance().begin(
+        BufferBuilder builder = Tesselator.getInstance().getBuilder();
+        builder.begin(
                 VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_TEX_COLOR_NORMAL
         );
         for (int[] face : shards) {
@@ -105,7 +106,7 @@ public final class CirrusEndGlassMesh {
                 addVertex(builder, c, center, 0, 0, red, green, blue);
             }
         }
-        MeshData mesh = builder.buildOrThrow();
+        RenderedBuffer mesh = builder.end();
         VertexBuffer buffer = new VertexBuffer(VertexBuffer.Usage.STATIC);
         buffer.bind();
         try {
@@ -149,9 +150,9 @@ public final class CirrusEndGlassMesh {
             BufferBuilder builder, Vector3f vertex, Vector3f center,
             float u, float v, int red, int green, int blue
     ) {
-        builder.addVertex(vertex.x, vertex.y, vertex.z)
-                .setUv(u, v)
-                .setColor(red, green, blue, 255)
-                .setNormal(center.x, center.y, center.z);
+        builder.vertex(vertex.x, vertex.y, vertex.z)
+                .uv(u, v)
+                .color(red, green, blue, 255)
+                .normal(center.x, center.y, center.z).endVertex();
     }
 }

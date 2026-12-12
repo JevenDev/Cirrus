@@ -11,13 +11,10 @@ import com.jvn.cirrus.client.util.CirrusShaderUniforms;
 import com.mojang.blaze3d.shaders.Uniform;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
-import com.mojang.blaze3d.vertex.ByteBufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
-import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexBuffer;
 import com.mojang.blaze3d.vertex.VertexFormat;
-import com.mojang.blaze3d.vertex.VertexFormatElement;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.resources.ResourceLocation;
@@ -25,7 +22,6 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.level.levelgen.SingleThreadedRandomSource;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
-import org.lwjgl.system.MemoryUtil;
 
 public final class CirrusStarRenderer implements AutoCloseable {
     public static final int MAX_STAR_COUNT = 8000;
@@ -260,53 +256,42 @@ public final class CirrusStarRenderer implements AutoCloseable {
             return;
         }
 
-        VertexFormat format = DefaultVertexFormat.POSITION_TEX_COLOR_NORMAL;
-        int vertexCount = MAX_STAR_COUNT * CORNERS.length;
-        int byteCount = vertexCount * format.getVertexSize();
-        try (var storage = new ByteBufferBuilder(byteCount)) {
-            // one reservation keeps the write pointer valid for the entire field
-            writeStarField(storage.reserve(byteCount), format);
-            var mode = VertexFormat.Mode.QUADS;
-            var mesh = new MeshData(storage.build(), new MeshData.DrawState(format, vertexCount,
-                    mode.indexCount(vertexCount), mode, VertexFormat.IndexType.least(vertexCount)));
-            starBuffer = new VertexBuffer(VertexBuffer.Usage.STATIC);
-            starBuffer.bind();
-            starBuffer.upload(mesh);
-            VertexBuffer.unbind();
-        }
+        BufferBuilder starBuilder = Tesselator.getInstance().getBuilder();
+        starBuilder.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR_NORMAL);
+        writeStarField(starBuilder);
+        starBuffer = new VertexBuffer(VertexBuffer.Usage.STATIC);
+        starBuffer.bind();
+        starBuffer.upload(starBuilder.end());
+        VertexBuffer.unbind();
 
         Vector3f northDirection = new Vector3f(
                 0.0F,
                 CirrusCelestialTransform.polarAxisY(),
                 CirrusCelestialTransform.polarAxisZ()
         );
-        BufferBuilder northBuilder = Tesselator.getInstance().begin(
+        BufferBuilder northBuilder = Tesselator.getInstance().getBuilder();
+        northBuilder.begin(
                 VertexFormat.Mode.QUADS,
                 DefaultVertexFormat.POSITION_TEX_COLOR_NORMAL
         );
         for (float[] corner : CORNERS) {
-            northBuilder.addVertex(
+            northBuilder.vertex(
                             northDirection.x * CELESTIAL_RADIUS,
                             northDirection.y * CELESTIAL_RADIUS,
                             northDirection.z * CELESTIAL_RADIUS
                     )
-                    .setUv(corner[0], corner[1])
-                    .setColor(1.0F, 1.0F, 0.68F, 0.15F)
-                    .setNormal(1.0F, 0.0F, 0.0F);
+                    .uv(corner[0], corner[1])
+                    .color(1.0F, 1.0F, 0.68F, 0.15F)
+                    .normal(1.0F, 0.0F, 0.0F).endVertex();
         }
 
         northStarBuffer = new VertexBuffer(VertexBuffer.Usage.STATIC);
         northStarBuffer.bind();
-        northStarBuffer.upload(northBuilder.buildOrThrow());
+        northStarBuffer.upload(northBuilder.end());
         VertexBuffer.unbind();
     }
 
-    private static void writeStarField(long vertex, VertexFormat format) {
-        int positionOffset = format.getOffset(VertexFormatElement.POSITION);
-        int uvOffset = format.getOffset(VertexFormatElement.UV0);
-        int colorOffset = format.getOffset(VertexFormatElement.COLOR);
-        int normalOffset = format.getOffset(VertexFormatElement.NORMAL);
-        int stride = format.getVertexSize();
+    private static void writeStarField(BufferBuilder builder) {
         var random = new SingleThreadedRandomSource(STAR_SEED);
         Vector3f direction = new Vector3f();
         Vector3f tangent = new Vector3f();
@@ -325,40 +310,26 @@ public final class CirrusStarRenderer implements AutoCloseable {
             float rotation = random.nextFloat() * FULL_ROTATION;
             tangent.mul(Mth.cos(rotation)).add(bitangent.mul(Mth.sin(rotation))).normalize();
 
-            byte opacity = (byte)(random.nextFloat() * 255.0F);
-            byte size = (byte)(random.nextFloat() * 255.0F);
-            byte color = (byte)(random.nextFloat() * 255.0F);
-            byte phase = (byte)(random.nextFloat() * 255.0F);
-            byte normalX = packNormal(tangent.x);
-            byte normalY = packNormal(tangent.y);
-            byte normalZ = packNormal(tangent.z);
+            float opacity = random.nextFloat();
+            float size = random.nextFloat();
+            float color = random.nextFloat();
+            float phase = random.nextFloat();
             direction.mul(CELESTIAL_RADIUS);
             for (float[] corner : CORNERS) {
-                MemoryUtil.memPutFloat(vertex + positionOffset, direction.x);
-                MemoryUtil.memPutFloat(vertex + positionOffset + Float.BYTES, direction.y);
-                MemoryUtil.memPutFloat(vertex + positionOffset + 2 * Float.BYTES, direction.z);
-                MemoryUtil.memPutFloat(vertex + uvOffset, corner[0]);
-                MemoryUtil.memPutFloat(vertex + uvOffset + Float.BYTES, corner[1]);
-                MemoryUtil.memPutByte(vertex + colorOffset, opacity);
-                MemoryUtil.memPutByte(vertex + colorOffset + 1, size);
-                MemoryUtil.memPutByte(vertex + colorOffset + 2, color);
-                MemoryUtil.memPutByte(vertex + colorOffset + 3, phase);
-                MemoryUtil.memPutByte(vertex + normalOffset, normalX);
-                MemoryUtil.memPutByte(vertex + normalOffset + 1, normalY);
-                MemoryUtil.memPutByte(vertex + normalOffset + 2, normalZ);
-                vertex += stride;
+                builder.vertex(direction.x, direction.y, direction.z)
+                        .uv(corner[0], corner[1])
+                        .color(opacity, size, color, phase)
+                        .normal(tangent.x, tangent.y, tangent.z)
+                        .endVertex();
             }
         }
-    }
-
-    private static byte packNormal(float component) {
-        return (byte)(Mth.clamp(component, -1.0F, 1.0F) * 127.0F);
     }
 
     private void prepareShootingStars() {
         if (shootingStarBuffer != null) return;
         var shootingRandom = new SingleThreadedRandomSource(SHOOTING_STAR_SEED);
-        BufferBuilder shootingBuilder = Tesselator.getInstance().begin(
+        BufferBuilder shootingBuilder = Tesselator.getInstance().getBuilder();
+        shootingBuilder.begin(
                 VertexFormat.Mode.QUADS,
                 DefaultVertexFormat.POSITION_TEX_COLOR_NORMAL
         );
@@ -385,21 +356,21 @@ public final class CirrusStarRenderer implements AutoCloseable {
                 float segmentEnd = (segment + 1) / (float)SHOOTING_STAR_TRAIL_SEGMENTS;
                 for (float[] corner : CORNERS) {
                     float alongTrail = corner[0] > 0.0F ? segmentEnd : segmentStart;
-                    shootingBuilder.addVertex(
+                    shootingBuilder.vertex(
                                     direction.x * CELESTIAL_RADIUS,
                                     direction.y * CELESTIAL_RADIUS,
                                     direction.z * CELESTIAL_RADIUS
                             )
-                            .setUv(alongTrail, corner[1])
-                            .setColor(sizeRandom, speedRandom, colorRandom, candidateSlot)
-                            .setNormal(tangent.x, tangent.y, tangent.z);
+                            .uv(alongTrail, corner[1])
+                            .color(sizeRandom, speedRandom, colorRandom, candidateSlot)
+                            .normal(tangent.x, tangent.y, tangent.z).endVertex();
                 }
             }
         }
 
         shootingStarBuffer = new VertexBuffer(VertexBuffer.Usage.STATIC);
         shootingStarBuffer.bind();
-        shootingStarBuffer.upload(shootingBuilder.buildOrThrow());
+        shootingStarBuffer.upload(shootingBuilder.end());
         VertexBuffer.unbind();
     }
 

@@ -30,7 +30,7 @@ public final class CirrusCloudDimensions {
         resourceManager.listResources(DIRECTORY, id -> id.getPath().endsWith(".json"))
                 .forEach((id, resource) -> {
                     String path = id.getPath();
-                    ResourceLocation dimension = ResourceLocation.fromNamespaceAndPath(
+                    ResourceLocation dimension = new ResourceLocation(
                             id.getNamespace(), path.substring(DIRECTORY.length() + 1, path.length() - 5)
                     );
                     try (Reader reader = resource.openAsReader()) {

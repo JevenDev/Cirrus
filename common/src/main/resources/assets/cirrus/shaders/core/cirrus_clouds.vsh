@@ -23,7 +23,7 @@ void main() {
     gl_Position = ProjMat * pos;
 
     texCoord0 = UV0 + CirrusTextureOffset;
-    vertexDistance = fog_distance(pos.xyz, FogShape);
+    vertexDistance = fog_distance(mat4(1.0), pos.xyz, FogShape);
     vertexColor = Color;
     viewDirection = pos.xyz;
     // fancy side faces are one mesh cell apart, matching the renderer's UV_SCALE

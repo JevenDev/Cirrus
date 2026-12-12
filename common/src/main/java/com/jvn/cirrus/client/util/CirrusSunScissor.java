@@ -1,8 +1,8 @@
 package com.jvn.cirrus.client.util;
 
-import com.mojang.blaze3d.vertex.MeshData;
+import com.mojang.blaze3d.vertex.BufferBuilder.RenderedBuffer;
 import com.mojang.blaze3d.vertex.VertexFormat;
-import com.mojang.blaze3d.vertex.VertexFormatElement;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import java.nio.ByteBuffer;
 import net.minecraft.util.Mth;
 import org.joml.Matrix4f;
@@ -13,7 +13,7 @@ public record CirrusSunScissor(int x, int y, int width, int height) {
     private static final float MIN_CLIP_W = 1.0E-4F;
 
     public static CirrusSunScissor forMesh(
-            MeshData mesh,
+            RenderedBuffer mesh,
             Matrix4f modelViewMatrix,
             Matrix4f projectionMatrix,
             int framebufferWidth,
@@ -23,8 +23,7 @@ public record CirrusSunScissor(int x, int y, int width, int height) {
             return null;
         }
         VertexFormat format = mesh.drawState().format();
-        int positionOffset = format.getOffset(VertexFormatElement.POSITION);
-        if (positionOffset < 0) {
+        if (!format.equals(DefaultVertexFormat.POSITION_TEX)) {
             return new CirrusSunScissor(0, 0, framebufferWidth, framebufferHeight);
         }
         // the mesh already includes celestial size, orbit and pose transformations
@@ -40,7 +39,7 @@ public record CirrusSunScissor(int x, int y, int width, int height) {
         int stride = format.getVertexSize();
         Vector4f clip = new Vector4f();
         for (int vertex = 0; vertex < mesh.drawState().vertexCount(); vertex++) {
-            int offset = vertex * stride + positionOffset;
+            int offset = vertex * stride;
             clipTransform.transform(clip.set(
                     vertices.getFloat(offset),
                     vertices.getFloat(offset + Float.BYTES),

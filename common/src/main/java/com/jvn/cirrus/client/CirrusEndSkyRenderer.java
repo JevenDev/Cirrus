@@ -24,7 +24,7 @@ public final class CirrusEndSkyRenderer implements AutoCloseable {
     private static final ResourceLocation END_NOISE_TEXTURE =
             Cirrus.texture("environment/end_noise.png");
     private static final ResourceLocation VANILLA_END_SKY_TEXTURE =
-            ResourceLocation.withDefaultNamespace("textures/environment/end_sky.png");
+            new ResourceLocation("textures/environment/end_sky.png");
     private static final float DOME_RADIUS = 100.0F;
     private static final Vec3 DEFAULT_IMPACT_DIRECTION = new Vec3(0.0, 1.0, 0.0);
     private static final int AZIMUTH_SEGMENTS = 64;
@@ -106,7 +106,7 @@ public final class CirrusEndSkyRenderer implements AutoCloseable {
         configureSky(shader, ticks + partialTick);
 
         PoseStack poseStack = new PoseStack();
-        poseStack.mulPose(frustumMatrix);
+        poseStack.mulPoseMatrix(frustumMatrix);
         float[] previousColor = RenderSystem.getShaderColor();
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();

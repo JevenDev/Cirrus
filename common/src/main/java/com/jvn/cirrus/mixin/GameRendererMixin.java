@@ -5,7 +5,6 @@ import com.jvn.cirrus.client.CirrusSky;
 import com.jvn.cirrus.client.CirrusTimeTransition;
 import com.jvn.cirrus.client.compat.distanthorizons.DistantHorizonsCompat;
 import com.jvn.cirrus.client.compat.shaderpacks.CirrusShaderPackCompat;
-import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.GameRenderer;
@@ -18,7 +17,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(GameRenderer.class)
 public abstract class GameRendererMixin {
     @Inject(method = "renderLevel", at = @At("HEAD"))
-    private void cirrus$beginTimeTransitionFrame(DeltaTracker deltaTracker, CallbackInfo ci) {
+    private void cirrus$beginTimeTransitionFrame(CallbackInfo ci) {
         CirrusShaderPackCompat.beginFrame();
         DistantHorizonsCompat.beginFrame();
         ClientLevel level = Minecraft.getInstance().level;
@@ -28,7 +27,7 @@ public abstract class GameRendererMixin {
     }
 
     @Inject(method = "renderLevel", at = @At("RETURN"))
-    private void cirrus$endTimeTransitionFrame(DeltaTracker deltaTracker, CallbackInfo ci) {
+    private void cirrus$endTimeTransitionFrame(CallbackInfo ci) {
         CirrusTimeTransition.endFrame();
         CirrusShaderPackCompat.endFrame();
     }

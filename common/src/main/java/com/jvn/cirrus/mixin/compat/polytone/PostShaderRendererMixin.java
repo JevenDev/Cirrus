@@ -58,7 +58,7 @@ public abstract class PostShaderRendererMixin {
         Minecraft minecraft = Minecraft.getInstance();
         ClientLevel level = minecraft.level;
         return CirrusTimeTransition.canUseVisualTime(level)
-                ? CirrusTimeTransition.visualDayTime(level, minecraft.getTimer().getGameTimeDeltaPartialTick(false))
+                ? CirrusTimeTransition.visualDayTime(level, minecraft.getFrameTime())
                 : original.call();
     }
 }

@@ -20,7 +20,7 @@ import java.util.Optional;
 
 public final class CirrusCloudAttachment {
     private static final ResourceLocation CLOUDS_LOCATION =
-            ResourceLocation.withDefaultNamespace("textures/environment/clouds.png");
+            new ResourceLocation("textures/environment/clouds.png");
     private static final double WORLD_SCALE = 12.0;
     private static final double PATTERN_SIZE = 256.0;
     private static final int SEARCH_RADIUS = 12;

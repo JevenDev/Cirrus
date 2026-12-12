@@ -6,7 +6,7 @@ import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.MeshData;
+import com.mojang.blaze3d.vertex.BufferBuilder.RenderedBuffer;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.ShaderInstance;
@@ -45,7 +45,7 @@ public abstract class CelestialRendererMixin {
             method = "*",
             at = @At(
                     value = "INVOKE",
-                    target = "Lcom/mojang/blaze3d/vertex/BufferBuilder;addVertex("
+                    target = "Lcom/mojang/blaze3d/vertex/BufferBuilder;vertex("
                             + "Lorg/joml/Matrix4f;FFF)Lcom/mojang/blaze3d/vertex/VertexConsumer;",
                     remap = true
             ),
@@ -63,11 +63,11 @@ public abstract class CelestialRendererMixin {
             at = @At(
                     value = "INVOKE",
                     target = "Lcom/mojang/blaze3d/vertex/BufferUploader;drawWithShader("
-                            + "Lcom/mojang/blaze3d/vertex/MeshData;)V",
+                            + "Lcom/mojang/blaze3d/vertex/BufferBuilder$RenderedBuffer;)V",
                     remap = true
             )
     )
-    private static void cirrus$maskSun(MeshData mesh, Operation<Void> original) {
+    private static void cirrus$maskSun(RenderedBuffer mesh, Operation<Void> original) {
         CirrusSunMask mask = (CirrusSunMask)Minecraft.getInstance().levelRenderer;
         ShaderInstance shader = RenderSystem.getShader();
         boolean masked = cirrus$renderingSun && mask.cirrus$beginSunMask(mesh);

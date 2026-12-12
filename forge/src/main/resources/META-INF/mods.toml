@@ -15,57 +15,44 @@ ${mod_description}
 '''
 displayTest="IGNORE_ALL_VERSION"
 
-[[mixins]]
-config="cirrus.mixins.json"
-
-[[mixins]]
-config="cirrus.neoforge.mixins.json"
-
 [[dependencies."${mod_id}"]]
-modId="neoforge"
-type="required"
-versionRange="[${neo_version},)"
+modId="forge"
+mandatory=true
+versionRange="[${forge_version},)"
 ordering="NONE"
 side="CLIENT"
 
 [[dependencies."${mod_id}"]]
 modId="minecraft"
-type="required"
+mandatory=true
 versionRange="${minecraft_version_range}"
 ordering="NONE"
 side="CLIENT"
 
 [[dependencies."${mod_id}"]]
 modId="architectury"
-type="required"
+mandatory=true
 versionRange="[${architectury_version},)"
 ordering="AFTER"
 side="CLIENT"
 
 [[dependencies."${mod_id}"]]
 modId="distanthorizons"
-type="optional"
+mandatory=false
 versionRange="[${distant_horizons_min_version},)"
 ordering="AFTER"
 side="CLIENT"
 
 [[dependencies."${mod_id}"]]
 modId="where_winds_blow"
-type="optional"
+mandatory=false
 versionRange="[1.0.0,)"
 ordering="AFTER"
 side="CLIENT"
 
 [[dependencies."${mod_id}"]]
 modId="yet_another_config_lib_v3"
-type="required"
-versionRange="[3.8.1,)"
+mandatory=true
+versionRange="[${yacl_version},)"
 ordering="AFTER"
-side="CLIENT"
-
-[[dependencies."${mod_id}"]]
-modId="shine"
-type="incompatible"
-versionRange=""
-ordering="NONE"
 side="CLIENT"

@@ -3,6 +3,7 @@ package com.jvn.cirrus.mixin;
 import com.jvn.cirrus.client.CirrusSky;
 import com.jvn.cirrus.client.util.CirrusCelestialTransform;
 import com.jvn.cirrus.client.util.CirrusCelestialRenderState;
+import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Camera;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.LevelRenderer;
@@ -28,7 +29,7 @@ public abstract class LevelRendererCelestialMixin {
 
     @Inject(method = "renderSky", at = @At("HEAD"))
     private void cirrus$prepareCelestialOrbits(
-            Matrix4f frustumMatrix,
+            PoseStack skyPose,
             Matrix4f projectionMatrix,
             float partialTick,
             Camera camera,
@@ -44,12 +45,12 @@ public abstract class LevelRendererCelestialMixin {
         cirrus$moonAngledOrbit = CirrusSky.moonOrbitEnabled(level);
         CirrusCelestialTransform.sunriseModelView(
                 cirrus$sunriseModelView,
-                frustumMatrix,
+                skyPose.last().pose(),
                 timeOfDay
         );
         CirrusCelestialTransform.bodyOrbitTransform(
                 cirrus$angledOrbitTransform,
-                frustumMatrix,
+                skyPose.last().pose(),
                 timeOfDay
         );
     }
@@ -58,7 +59,7 @@ public abstract class LevelRendererCelestialMixin {
             method = "renderSky",
             at = @At(
                     value = "INVOKE",
-                    target = "Lcom/mojang/blaze3d/vertex/BufferBuilder;addVertex(" +
+                    target = "Lcom/mojang/blaze3d/vertex/BufferBuilder;vertex(" +
                             "Lorg/joml/Matrix4f;FFF)Lcom/mojang/blaze3d/vertex/VertexConsumer;"
             ),
             slice = @Slice(
@@ -70,7 +71,7 @@ public abstract class LevelRendererCelestialMixin {
                     to = @At(
                             value = "INVOKE",
                             target = "Lcom/mojang/blaze3d/vertex/BufferUploader;drawWithShader(" +
-                                    "Lcom/mojang/blaze3d/vertex/MeshData;)V",
+                                    "Lcom/mojang/blaze3d/vertex/BufferBuilder$RenderedBuffer;)V",
                             ordinal = 0
                     )
             ),
@@ -84,7 +85,7 @@ public abstract class LevelRendererCelestialMixin {
             method = "renderSky",
             at = @At(
                     value = "INVOKE",
-                    target = "Lcom/mojang/blaze3d/vertex/BufferBuilder;addVertex(" +
+                    target = "Lcom/mojang/blaze3d/vertex/BufferBuilder;vertex(" +
                             "Lorg/joml/Matrix4f;FFF)Lcom/mojang/blaze3d/vertex/VertexConsumer;"
             ),
             slice = @Slice(
@@ -97,7 +98,7 @@ public abstract class LevelRendererCelestialMixin {
                     to = @At(
                             value = "INVOKE",
                             target = "Lcom/mojang/blaze3d/vertex/BufferUploader;drawWithShader(" +
-                                    "Lcom/mojang/blaze3d/vertex/MeshData;)V",
+                                    "Lcom/mojang/blaze3d/vertex/BufferBuilder$RenderedBuffer;)V",
                             ordinal = 1
                     )
             ),
@@ -114,7 +115,7 @@ public abstract class LevelRendererCelestialMixin {
             method = "renderSky",
             at = @At(
                     value = "INVOKE",
-                    target = "Lcom/mojang/blaze3d/vertex/BufferBuilder;addVertex(" +
+                    target = "Lcom/mojang/blaze3d/vertex/BufferBuilder;vertex(" +
                             "Lorg/joml/Matrix4f;FFF)Lcom/mojang/blaze3d/vertex/VertexConsumer;"
             ),
             slice = @Slice(
@@ -127,7 +128,7 @@ public abstract class LevelRendererCelestialMixin {
                     to = @At(
                             value = "INVOKE",
                             target = "Lcom/mojang/blaze3d/vertex/BufferUploader;drawWithShader(" +
-                                    "Lcom/mojang/blaze3d/vertex/MeshData;)V",
+                                    "Lcom/mojang/blaze3d/vertex/BufferBuilder$RenderedBuffer;)V",
                             ordinal = 2
                     )
             ),

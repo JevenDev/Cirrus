@@ -532,7 +532,7 @@ public final class CirrusConfigScreen {
                 .option(booleanOption("cirrus.config.sky.auroraUnlistedBiomes", CirrusConfig.AURORA_UNLISTED_BIOMES));
         var biomes = new TreeSet<ResourceLocation>(Comparator.comparing(ResourceLocation::toString));
         biomes.addAll(CirrusAuroraBiomes.biomes());
-        CirrusConfig.AURORA_BIOMES.get().keySet().forEach(id -> biomes.add(ResourceLocation.parse(id)));
+        CirrusConfig.AURORA_BIOMES.get().keySet().forEach(id -> biomes.add(new ResourceLocation(id)));
         var connection = Minecraft.getInstance().getConnection();
         if (connection != null) {
             biomes.addAll(connection.registryAccess().registryOrThrow(Registries.BIOME).keySet());
@@ -744,11 +744,11 @@ public final class CirrusConfigScreen {
         var dimensions = new TreeSet<ResourceLocation>(Comparator.comparing(ResourceLocation::toString));
         dimensions.addAll(CirrusCloudDimensions.dimensions());
         CirrusConfig.SKY_DIMENSIONS.get().keySet().forEach(id ->
-                dimensions.add(ResourceLocation.parse(id)));
+                dimensions.add(new ResourceLocation(id)));
         CirrusConfig.CLOUD_DIMENSIONS.get().keySet().forEach(id ->
-                dimensions.add(ResourceLocation.parse(id)));
+                dimensions.add(new ResourceLocation(id)));
         CirrusConfig.CLOUD_DIMENSION_TINTS.get().keySet().forEach(id ->
-                dimensions.add(ResourceLocation.parse(id)));
+                dimensions.add(new ResourceLocation(id)));
         var connection = Minecraft.getInstance().getConnection();
         if (connection != null) {
             connection.levels().forEach(dimension -> dimensions.add(dimension.location()));

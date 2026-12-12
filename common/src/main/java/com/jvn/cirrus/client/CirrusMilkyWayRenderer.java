@@ -99,7 +99,7 @@ public final class CirrusMilkyWayRenderer implements AutoCloseable {
 
         float[] previousColor = RenderSystem.getShaderColor();
         PoseStack poseStack = new PoseStack();
-        poseStack.mulPose(frustumMatrix);
+        poseStack.mulPoseMatrix(frustumMatrix);
         RenderSystem.depthMask(false);
         RenderSystem.enableBlend();
         RenderSystem.blendFuncSeparate(

@@ -1,5 +1,7 @@
 package com.jvn.cirrus.client;
 
+import net.minecraft.util.Mth;
+
 public final class CirrusEndVeil {
     private static final float FADE_TICKS = 30.0F;
     private static final float SHATTER_TICKS = 40.0F;
@@ -56,7 +58,7 @@ public final class CirrusEndVeil {
         if (shatter(ticks) >= 1.0F) {
             return 0.0F;
         }
-        float progress = Math.clamp((ticks - fadeStart) / FADE_TICKS, 0.0F, 1.0F);
+        float progress = Mth.clamp((ticks - fadeStart) / FADE_TICKS, 0.0F, 1.0F);
         progress = progress * progress * (3.0F - 2.0F * progress);
         return fadeFrom + (fadeTo - fadeFrom) * progress;
     }
@@ -69,7 +71,7 @@ public final class CirrusEndVeil {
     public float charge(float ticks) {
         float charge = Float.isNaN(deathStart)
                 ? 0.0F
-                : Math.clamp((ticks - deathStart) / RUPTURE_DEATH_TICK, 0.0F, 1.0F);
+                : Mth.clamp((ticks - deathStart) / RUPTURE_DEATH_TICK, 0.0F, 1.0F);
         if (keepGlass) {
             float fade = shatterProgress(ticks);
             fade = fade * fade * (3.0F - 2.0F * fade);
@@ -80,8 +82,8 @@ public final class CirrusEndVeil {
 
     public float flash(float ticks) {
         float progress = shatter(ticks);
-        float rise = Math.clamp(progress / 0.035F, 0.0F, 1.0F);
-        float fall = Math.clamp((progress - 0.25F) / 0.18F, 0.0F, 1.0F);
+        float rise = Mth.clamp(progress / 0.035F, 0.0F, 1.0F);
+        float fall = Mth.clamp((progress - 0.25F) / 0.18F, 0.0F, 1.0F);
         rise = rise * rise * (3.0F - 2.0F * rise);
         fall = fall * fall * (3.0F - 2.0F * fall);
         return rise * (1.0F - fall) * 0.75F;
@@ -94,6 +96,6 @@ public final class CirrusEndVeil {
     private float shatterProgress(float ticks) {
         return Float.isNaN(shatterStart)
                 ? 0.0F
-                : Math.clamp((ticks - shatterStart) / SHATTER_TICKS, 0.0F, 1.0F);
+                : Mth.clamp((ticks - shatterStart) / SHATTER_TICKS, 0.0F, 1.0F);
     }
 }

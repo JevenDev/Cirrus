@@ -73,7 +73,7 @@ tasks.named('processResources', ProcessResources).configure {
 tasks.named('shadowJar').configure {
     archiveClassifier = 'dev-shadow'
     configurations = [project.configurations.shadowCommon]
-    exclude 'META-INF/neoforge.mods.toml'
+    exclude 'META-INF/mods.toml'
 }
 
 tasks.named('remapJar').configure {

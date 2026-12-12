@@ -4,6 +4,8 @@ import com.jvn.cirrus.client.util.CirrusEasing;
 import com.jvn.cirrus.config.CirrusConfig;
 import net.minecraft.client.multiplayer.ClientLevel;
 
+import net.minecraft.util.Mth;
+
 public final class CirrusCloudTimeFade {
     private static final double DAY_TICKS = 24000.0;
     private static final double HALF_TRANSITION = 1000.0;
@@ -36,7 +38,7 @@ public final class CirrusCloudTimeFade {
                 double amount = elapsed / duration;
                 if (transitionOnly(phase)) {
                     double transitionStart = (PHASE_STARTS[phase] - HALF_TRANSITION - start + DAY_TICKS) % DAY_TICKS;
-                    amount = Math.clamp((elapsed - transitionStart) / (2.0 * HALF_TRANSITION), 0.0, 1.0);
+                    amount = Mth.clamp((elapsed - transitionStart) / (2.0 * HALF_TRANSITION), 0.0, 1.0);
                 }
                 float from = fade(previous);
                 return 1.0F - (from + (fade(phase) - from) * CirrusEasing.smoothstep((float)amount));

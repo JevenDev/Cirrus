@@ -16,10 +16,10 @@ final class CirrusColorController extends ColorController {
     public AbstractWidget provideWidget(YACLScreen screen, Dimension<Integer> dimension) {
         return new ColorControllerElement(this, screen, dimension) {
             @Override
-            public boolean onMouseClicked(double mouseX, double mouseY, int button) {
+            public boolean mouseClicked(double mouseX, double mouseY, int button) {
                 // let the reset button handle clicks on the picker's right edge
                 return mouseX < getDimension().xLimit() && isMouseOver(mouseX, mouseY)
-                        && super.onMouseClicked(mouseX, mouseY, button);
+                        && super.mouseClicked(mouseX, mouseY, button);
             }
         };
     }

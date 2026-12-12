@@ -2,6 +2,8 @@ package com.jvn.cirrus.fabric.mixin;
 
 import com.jvn.cirrus.client.CirrusSky;
 import com.jvn.cirrus.client.CirrusStarRenderer;
+import com.jvn.cirrus.client.util.CirrusCelestialRenderState;
+import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexBuffer;
 import net.minecraft.client.Camera;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -37,7 +39,7 @@ public abstract class LevelRendererStarMixin {
             Matrix4f modelViewMatrix,
             Matrix4f projectionMatrix,
             ShaderInstance vanillaShader,
-            Matrix4f frustumMatrix,
+            PoseStack poseStack,
             Matrix4f renderSkyProjectionMatrix,
             float partialTick,
             Camera camera,
@@ -53,7 +55,7 @@ public abstract class LevelRendererStarMixin {
             cirrus$starRenderer.render(
                     level,
                     projectionMatrix,
-                    frustumMatrix,
+                    CirrusCelestialRenderState.viewMatrix(),
                     partialTick,
                     ticks,
                     renderStarField

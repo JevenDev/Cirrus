@@ -21,11 +21,10 @@ import com.jvn.cirrus.client.CirrusShaders;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.MeshData;
+import com.mojang.blaze3d.vertex.BufferBuilder.RenderedBuffer;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Camera;
 import net.minecraft.client.CloudStatus;
-import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Options;
 import net.minecraft.client.gui.components.BossHealthOverlay;
@@ -73,21 +72,23 @@ public abstract class LevelRendererCloudMixin implements CirrusSunMask {
 
     @Inject(method = "renderLevel", at = @At("HEAD"))
     private void cirrus$noticeCloudModeChange(
-            DeltaTracker deltaTracker,
+            PoseStack poseStack,
+            float partialTick,
+            long finishNanoTime,
             boolean renderBlockOutline,
             Camera camera,
             GameRenderer gameRenderer,
             LightTexture lightTexture,
-            Matrix4f frustumMatrix,
             Matrix4f projectionMatrix,
             CallbackInfo ci
     ) {
+        Matrix4f frustumMatrix = poseStack.last().pose();
         CirrusCloudAttachment.updateRenderTicks(ticks);
         CirrusCelestialRenderState.beginFrame(frustumMatrix);
         cirrus$cloudsRenderedIntoDistantHorizons = false;
         cirrus$frameFrustumMatrix = frustumMatrix;
         cirrus$frameProjectionMatrix = projectionMatrix;
-        cirrus$framePartialTick = deltaTracker.getGameTimeDeltaPartialTick(false);
+        cirrus$framePartialTick = partialTick;
         cirrus$frameCameraX = camera.getPosition().x;
         cirrus$frameCameraY = camera.getPosition().y;
         cirrus$frameCameraZ = camera.getPosition().z;
@@ -108,12 +109,13 @@ public abstract class LevelRendererCloudMixin implements CirrusSunMask {
 
     @Inject(method = "renderLevel", at = @At("RETURN"))
     private void cirrus$clearDistantHorizonsRenderCallback(
-            DeltaTracker deltaTracker,
+            PoseStack poseStack,
+            float partialTick,
+            long finishNanoTime,
             boolean renderBlockOutline,
             Camera camera,
             GameRenderer gameRenderer,
             LightTexture lightTexture,
-            Matrix4f frustumMatrix,
             Matrix4f projectionMatrix,
             CallbackInfo ci
     ) {
@@ -153,7 +155,6 @@ public abstract class LevelRendererCloudMixin implements CirrusSunMask {
     @Inject(method = "renderClouds", at = @At("HEAD"), cancellable = true)
     private void cirrus$renderExtendedClouds(
             PoseStack poseStack,
-            Matrix4f frustumMatrix,
             Matrix4f projectionMatrix,
             float partialTick,
             double cameraX,
@@ -168,8 +169,8 @@ public abstract class LevelRendererCloudMixin implements CirrusSunMask {
         if (level != null) {
             cirrus$cloudRenderer.render(
                     level,
-                    poseStack,
-                    frustumMatrix,
+                    new PoseStack(),
+                    poseStack.last().pose(),
                     projectionMatrix,
                     partialTick,
                     ticks,
@@ -224,12 +225,12 @@ public abstract class LevelRendererCloudMixin implements CirrusSunMask {
             method = "renderSnowAndRain",
             at = @At(
                     value = "INVOKE",
-                    target = "Lcom/mojang/blaze3d/vertex/BufferBuilder;addVertex(FFF)"
+                    target = "Lcom/mojang/blaze3d/vertex/BufferBuilder;vertex(DDD)"
                             + "Lcom/mojang/blaze3d/vertex/VertexConsumer;"
             ),
             index = 1
     )
-    private float cirrus$capPrecipitationAtHighestCloudLayer(float y) {
+    private double cirrus$capPrecipitationAtHighestCloudLayer(double y) {
         return Math.min(y, cirrus$precipitationCeiling);
     }
 
@@ -245,7 +246,7 @@ public abstract class LevelRendererCloudMixin implements CirrusSunMask {
             LevelRenderer renderer,
             PoseStack poseStack,
             Operation<Void> original,
-            Matrix4f frustumMatrix,
+            PoseStack skyPose,
             Matrix4f projectionMatrix,
             float partialTick,
             Camera camera,
@@ -261,7 +262,7 @@ public abstract class LevelRendererCloudMixin implements CirrusSunMask {
             original.call(renderer, poseStack);
         }
         if (customSky || CirrusEndSkyRenderer.veilEnabled()) {
-            cirrus$endSkyRenderer.render(frustumMatrix, projectionMatrix, partialTick, ticks);
+            cirrus$endSkyRenderer.render(skyPose.last().pose(), projectionMatrix, partialTick, ticks);
         }
     }
 
@@ -277,7 +278,7 @@ public abstract class LevelRendererCloudMixin implements CirrusSunMask {
             )
     )
     private void cirrus$renderMilkyWayBehindCelestials(
-            Matrix4f frustumMatrix,
+            PoseStack skyPose,
             Matrix4f projectionMatrix,
             float partialTick,
             Camera camera,
@@ -286,7 +287,7 @@ public abstract class LevelRendererCloudMixin implements CirrusSunMask {
             CallbackInfo ci
     ) {
         if (level != null) {
-            cirrus$milkyWayRenderer.render(level, frustumMatrix, projectionMatrix, partialTick);
+            cirrus$milkyWayRenderer.render(level, skyPose.last().pose(), projectionMatrix, partialTick);
         }
     }
 
@@ -302,7 +303,7 @@ public abstract class LevelRendererCloudMixin implements CirrusSunMask {
             )
     )
     private void cirrus$renderAurora(
-            Matrix4f frustumMatrix,
+            PoseStack skyPose,
             Matrix4f projectionMatrix,
             float partialTick,
             Camera camera,
@@ -311,8 +312,8 @@ public abstract class LevelRendererCloudMixin implements CirrusSunMask {
             CallbackInfo ci
     ) {
         if (level != null) {
-            cirrus$lightningSkyRenderer.render(level, frustumMatrix, projectionMatrix, partialTick, camera);
-            cirrus$auroraRenderer.render(level, frustumMatrix, projectionMatrix, partialTick, ticks, camera);
+            cirrus$lightningSkyRenderer.render(level, skyPose.last().pose(), projectionMatrix, partialTick, camera);
+            cirrus$auroraRenderer.render(level, skyPose.last().pose(), projectionMatrix, partialTick, ticks, camera);
         }
     }
 
@@ -321,11 +322,11 @@ public abstract class LevelRendererCloudMixin implements CirrusSunMask {
             at = @At(
                     value = "INVOKE",
                     target = "Lcom/mojang/blaze3d/vertex/BufferUploader;drawWithShader("
-                            + "Lcom/mojang/blaze3d/vertex/MeshData;)V",
+                            + "Lcom/mojang/blaze3d/vertex/BufferBuilder$RenderedBuffer;)V",
                     ordinal = 1
             )
     )
-    private void cirrus$maskSunBehindClouds(MeshData mesh, Operation<Void> original) {
+    private void cirrus$maskSunBehindClouds(RenderedBuffer mesh, Operation<Void> original) {
         if (!CirrusCelestialRenderState.hasExternalSun()) {
             cirrus$beginSunMask(mesh);
         }
@@ -333,7 +334,7 @@ public abstract class LevelRendererCloudMixin implements CirrusSunMask {
     }
 
     @Override
-    public boolean cirrus$beginSunMask(MeshData sunMesh) {
+    public boolean cirrus$beginSunMask(RenderedBuffer sunMesh) {
         if (level == null
                 || CirrusShaderPackCompat.isShaderPackInUse()
                 || !CirrusCloudMode.isActive(Minecraft.getInstance().options)) {
@@ -374,7 +375,7 @@ public abstract class LevelRendererCloudMixin implements CirrusSunMask {
             )
     )
     private void cirrus$restoreTransparentMoonAndStars(
-            Matrix4f frustumMatrix,
+            PoseStack skyPose,
             Matrix4f projectionMatrix,
             float partialTick,
             Camera camera,
@@ -391,7 +392,7 @@ public abstract class LevelRendererCloudMixin implements CirrusSunMask {
 
     @Inject(method = "renderSky", at = @At("TAIL"))
     private void cirrus$clearSunCloudMask(
-            Matrix4f frustumMatrix,
+            PoseStack skyPose,
             Matrix4f projectionMatrix,
             float partialTick,
             Camera camera,

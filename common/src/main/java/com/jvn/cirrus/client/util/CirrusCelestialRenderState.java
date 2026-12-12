@@ -4,6 +4,7 @@ import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
 public final class CirrusCelestialRenderState {
+    private static final Matrix4f VIEW = new Matrix4f();
     private static final Matrix4f INVERSE_VIEW = new Matrix4f();
     private static final Matrix4f SUN_MODEL_VIEW = new Matrix4f();
     private static final Vector3f SUN_DIRECTION = new Vector3f();
@@ -17,11 +18,16 @@ public final class CirrusCelestialRenderState {
     }
 
     public static void beginFrame(Matrix4f view) {
+        VIEW.set(view);
         INVERSE_VIEW.set(view).invert();
         sunCaptured = false;
         externalSun = false;
         moonCaptured = false;
         externalMoon = false;
+    }
+
+    public static Matrix4f viewMatrix() {
+        return VIEW;
     }
 
     public static void captureSun(Matrix4f modelView) {

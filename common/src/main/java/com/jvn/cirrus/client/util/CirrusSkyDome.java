@@ -2,7 +2,7 @@ package com.jvn.cirrus.client.util;
 
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
-import com.mojang.blaze3d.vertex.MeshData;
+import com.mojang.blaze3d.vertex.BufferBuilder.RenderedBuffer;
 import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexBuffer;
 import com.mojang.blaze3d.vertex.VertexFormat;
@@ -21,7 +21,8 @@ public final class CirrusSkyDome {
     ) {
         validate(radius, azimuthSegments, elevationSegments, minimumElevation, maximumElevation);
 
-        BufferBuilder builder = Tesselator.getInstance().begin(
+        BufferBuilder builder = Tesselator.getInstance().getBuilder();
+        builder.begin(
                 VertexFormat.Mode.QUADS,
                 DefaultVertexFormat.POSITION
         );
@@ -46,7 +47,7 @@ public final class CirrusSkyDome {
             }
         }
 
-        MeshData mesh = builder.buildOrThrow();
+        RenderedBuffer mesh = builder.end();
         VertexBuffer buffer = new VertexBuffer(VertexBuffer.Usage.STATIC);
         buffer.bind();
         try {
@@ -82,10 +83,10 @@ public final class CirrusSkyDome {
 
     private static void addVertex(BufferBuilder builder, float radius, float azimuth, float elevation) {
         float horizontal = Mth.cos(elevation) * radius;
-        builder.addVertex(
+        builder.vertex(
                 Mth.sin(azimuth) * horizontal,
                 Mth.sin(elevation) * radius,
                 Mth.cos(azimuth) * horizontal
-        );
+        ).endVertex();
     }
 }

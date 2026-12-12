@@ -38,7 +38,7 @@ public abstract class EffectInstanceMixin {
         if (cirrus$sunDirectionLocation < 0 || minecraft.level == null) {
             return;
         }
-        float partialTick = minecraft.getTimer().getGameTimeDeltaPartialTick(false);
+        float partialTick = minecraft.getFrameTime();
         float timeOfDay = minecraft.level.getTimeOfDay(partialTick);
         if (CirrusShaderPackCompat.disables(CirrusConfig.DISABLE_SUN_ORBIT_WITH_SHADER_PACK)) {
             cirrus$sunDirection.zero();

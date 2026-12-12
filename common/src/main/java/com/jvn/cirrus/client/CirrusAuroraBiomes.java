@@ -30,7 +30,7 @@ public final class CirrusAuroraBiomes {
         resourceManager.listResources(DIRECTORY, id -> id.getPath().endsWith(".json"))
                 .forEach((id, resource) -> {
                     String path = id.getPath();
-                    ResourceLocation biome = ResourceLocation.fromNamespaceAndPath(
+                    ResourceLocation biome = new ResourceLocation(
                             id.getNamespace(), path.substring(DIRECTORY.length() + 1, path.length() - 5)
                     );
                     try (Reader reader = resource.openAsReader()) {

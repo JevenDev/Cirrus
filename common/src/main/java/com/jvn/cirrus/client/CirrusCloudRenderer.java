@@ -10,14 +10,14 @@ import com.jvn.cirrus.client.util.CirrusColors;
 import com.jvn.cirrus.client.util.CirrusSunScissor;
 import com.jvn.cirrus.client.util.CirrusCelestialRenderState;
 import com.jvn.cirrus.client.util.CirrusEasing;
+import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.shaders.FogShape;
 import com.mojang.blaze3d.shaders.Uniform;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
-import com.mojang.blaze3d.vertex.ByteBufferBuilder;
+import com.mojang.blaze3d.vertex.BufferBuilder.RenderedBuffer;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
-import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexBuffer;
 import com.mojang.blaze3d.vertex.VertexFormat;
@@ -28,7 +28,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.DimensionSpecialEffects;
 import net.minecraft.client.renderer.FogRenderer;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.resources.ResourceLocation;
@@ -55,7 +55,7 @@ public final class CirrusCloudRenderer implements AutoCloseable {
     private static final float UV_SCALE = 1.0F / 256.0F;
     private static final float TWILIGHT_TRANSITION = (float)Math.toRadians(12.0);
     private static final ResourceLocation CLOUDS_LOCATION =
-            ResourceLocation.withDefaultNamespace("textures/environment/clouds.png");
+            new ResourceLocation("textures/environment/clouds.png");
     private static final int RAIN_CLOUD_PATTERN_OFFSET_X = 83;
     private static final int RAIN_CLOUD_PATTERN_OFFSET_Z = 47;
     private static final int THUNDER_CLOUD_PATTERN_OFFSET_X = 157;
@@ -95,8 +95,10 @@ public final class CirrusCloudRenderer implements AutoCloseable {
     private int cachedThunderCoverage = -1;
     private boolean weatherTextureLoadAttempted;
 
+    private BufferBuilder meshBuilder;
+
     public boolean renderSunMask(
-            MeshData sunMesh,
+            RenderedBuffer sunMesh,
             ClientLevel level,
             Matrix4f frustumMatrix,
             Matrix4f projectionMatrix,
@@ -218,7 +220,7 @@ public final class CirrusCloudRenderer implements AutoCloseable {
         double sampleX = sampleX(definition, cameraSampleX, windSample);
         double sampleZ = sampleZ(definition, cameraSampleZ);
         PoseStack poseStack = new PoseStack();
-        poseStack.mulPose(frustumMatrix);
+        poseStack.mulPoseMatrix(frustumMatrix);
         poseStack.scale(WORLD_SCALE, 1.0F, WORLD_SCALE);
         poseStack.translate(-(sampleX - mesh.cachedAnchorX), relativeHeight, -(sampleZ - mesh.cachedAnchorZ));
         mesh.buffer.bind();
@@ -487,21 +489,21 @@ public final class CirrusCloudRenderer implements AutoCloseable {
         }
         if (mesh.buffer == null) {
             // the sun mesh still owns the shared tesselator while its cloud mask is built
-            try (ByteBufferBuilder sourceBuffer = new ByteBufferBuilder(262144)) {
-                MeshData builtMesh = buildMesh(
-                        sourceBuffer,
-                        distanceChunks,
-                        detailedRadiusChunks,
-                        useTextureOffset ? 0 : anchorX,
-                        useTextureOffset ? 0 : anchorZ,
-                        style,
-                        shaderPackDistanceFade
-                );
-                mesh.buffer = new VertexBuffer(VertexBuffer.Usage.STATIC);
-                mesh.buffer.bind();
-                mesh.buffer.upload(builtMesh);
-                VertexBuffer.unbind();
+            if (meshBuilder == null) {
+                meshBuilder = new BufferBuilder(262144);
             }
+            RenderedBuffer builtMesh = buildMesh(
+                    distanceChunks,
+                    detailedRadiusChunks,
+                    useTextureOffset ? 0 : anchorX,
+                    useTextureOffset ? 0 : anchorZ,
+                    style,
+                    shaderPackDistanceFade
+            );
+            mesh.buffer = new VertexBuffer(VertexBuffer.Usage.STATIC);
+            mesh.buffer.bind();
+            mesh.buffer.upload(builtMesh);
+            VertexBuffer.unbind();
         }
         mesh.cachedLevel = level;
         mesh.cachedDistanceChunks = distanceChunks;
@@ -542,6 +544,18 @@ public final class CirrusCloudRenderer implements AutoCloseable {
         double sampleX = sampleX(definition, cameraSampleX, windSample);
         double sampleZ = sampleZ(definition, cameraSampleZ);
         poseStack.pushPose();
+        int framebuffer = GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING);
+        ShaderInstance previousShader = RenderSystem.getShader();
+        RenderSystem.disableCull();
+        RenderSystem.enableBlend();
+        RenderSystem.enableDepthTest();
+        RenderSystem.blendFuncSeparate(
+                GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA,
+                GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA
+        );
+        RenderSystem.depthMask(true);
+        RenderSystem.depthFunc(DistantHorizonsCompat.isRenderingWithReversedDepth()
+                ? GL11.GL_GEQUAL : GL11.GL_LEQUAL);
         try {
             RenderSystem.setShaderColor(
                     (float)cloudColor.x,
@@ -549,7 +563,7 @@ public final class CirrusCloudRenderer implements AutoCloseable {
                     (float)cloudColor.z,
                     definition.opacity(rainLevel, thunderLevel) * (shaderPackInUse ? timeOpacity : 1.0F)
             );
-            poseStack.mulPose(frustumMatrix);
+            poseStack.mulPoseMatrix(frustumMatrix);
             poseStack.scale(WORLD_SCALE, 1.0F, WORLD_SCALE);
             poseStack.translate(
                     -(sampleX - mesh.cachedAnchorX),
@@ -557,99 +571,41 @@ public final class CirrusCloudRenderer implements AutoCloseable {
                     -(sampleZ - mesh.cachedAnchorZ)
             );
 
+            RenderSystem.setShader(GameRenderer::getPositionTexColorNormalShader);
+            ShaderInstance shader = cloudShader(shaderPackInUse);
+            RenderSystem.setShaderTexture(0, cloudTexture.textureId());
+            setCloudEnvironment(
+                    shader, uniformFrame, mesh, sunWorldDirection, sunWeight, sunViewDirection,
+                    moonViewDirection, rainLevel, thunderLevel, lightning, cloudTexture.weatherPrecomposed()
+            );
+
             mesh.buffer.bind();
-            boolean renderingForDistantHorizons = DistantHorizonsCompat.isRenderingClouds();
-            int framebuffer = renderingForDistantHorizons
-                    ? GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING) : 0;
-            if (depthOnlyPass || definition.style() == CirrusConfig.CloudStyle.FANCY) {
-                RenderType depthOnly = RenderType.cloudsDepthOnly();
-                depthOnly.setupRenderState();
-                if (depthOnlyPass) {
-                    Minecraft.getInstance().getMainRenderTarget().bindWrite(false);
-                } else if (renderingForDistantHorizons) {
-                    GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, framebuffer);
-                }
-                if (DistantHorizonsCompat.isRenderingWithReversedDepth()) {
-                    RenderSystem.depthFunc(GL11.GL_GEQUAL);
-                }
-                try {
-                    RenderSystem.setShaderTexture(0, cloudTexture.textureId());
-                    ShaderInstance shader = cloudShader(shaderPackInUse);
-                    setCloudEnvironment(
-                            shader,
-                            uniformFrame,
-                            mesh,
-                            sunWorldDirection,
-                            sunWeight,
-                            sunViewDirection,
-                            moonViewDirection,
-                            rainLevel,
-                            thunderLevel,
-                            lightning,
-                            cloudTexture.weatherPrecomposed()
-                    );
-                    mesh.buffer.drawWithShader(poseStack.last().pose(), projectionMatrix, shader);
-                } finally {
-                    depthOnly.clearRenderState();
-                }
-            }
+            Matrix4f modelView = poseStack.last().pose();
             if (depthOnlyPass) {
-                return;
+                Minecraft.getInstance().getMainRenderTarget().bindWrite(false);
             }
-            RenderType clouds = RenderType.clouds();
-            clouds.setupRenderState();
-            if (renderingForDistantHorizons) {
-                GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, framebuffer);
+            if (depthOnlyPass || definition.style() == CirrusConfig.CloudStyle.FANCY) {
+                RenderSystem.colorMask(false, false, false, false);
+                mesh.buffer.drawWithShader(modelView, projectionMatrix, shader);
             }
-            if (DistantHorizonsCompat.isRenderingWithReversedDepth()) {
-                RenderSystem.depthFunc(GL11.GL_GEQUAL);
-            }
-            try {
-                RenderSystem.setShaderTexture(0, cloudTexture.textureId());
-                ShaderInstance shader = cloudShader(shaderPackInUse);
-                setCloudEnvironment(
-                        shader,
-                        uniformFrame,
-                        mesh,
-                        sunWorldDirection,
-                        sunWeight,
-                        sunViewDirection,
-                        moonViewDirection,
-                        rainLevel,
-                        thunderLevel,
-                        lightning,
-                        cloudTexture.weatherPrecomposed()
-                );
-                mesh.buffer.drawWithShader(poseStack.last().pose(), projectionMatrix, shader);
-            } finally {
-                clouds.clearRenderState();
-            }
-            if (Minecraft.useShaderTransparency() && !renderingForDistantHorizons) {
-                RenderType depthOnly = RenderType.cloudsDepthOnly();
-                depthOnly.setupRenderState();
-                try {
+            if (!depthOnlyPass) {
+                RenderSystem.colorMask(true, true, true, true);
+                mesh.buffer.drawWithShader(modelView, projectionMatrix, shader);
+                if (Minecraft.useShaderTransparency() && !DistantHorizonsCompat.isRenderingClouds()) {
+                    // fabulous clouds draw to a separate target, but weather also needs their depth
                     Minecraft.getInstance().getMainRenderTarget().bindWrite(false);
-                    RenderSystem.setShaderTexture(0, cloudTexture.textureId());
-                    ShaderInstance shader = cloudShader(shaderPackInUse);
-                    setCloudEnvironment(
-                            shader,
-                            uniformFrame,
-                            mesh,
-                            sunWorldDirection,
-                            sunWeight,
-                            sunViewDirection,
-                            moonViewDirection,
-                            rainLevel,
-                            thunderLevel,
-                            lightning,
-                            cloudTexture.weatherPrecomposed()
-                    );
-                    mesh.buffer.drawWithShader(poseStack.last().pose(), projectionMatrix, shader);
-                } finally {
-                    depthOnly.clearRenderState();
+                    RenderSystem.colorMask(false, false, false, false);
+                    mesh.buffer.drawWithShader(modelView, projectionMatrix, shader);
                 }
             }
         } finally {
+            GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, framebuffer);
+            RenderSystem.colorMask(true, true, true, true);
+            RenderSystem.depthFunc(GL11.GL_LEQUAL);
+            RenderSystem.enableCull();
+            RenderSystem.disableBlend();
+            RenderSystem.defaultBlendFunc();
+            RenderSystem.setShader(() -> previousShader);
             poseStack.popPose();
         }
     }
@@ -920,8 +876,7 @@ public final class CirrusCloudRenderer implements AutoCloseable {
         return uniforms;
     }
 
-    private MeshData buildMesh(
-            ByteBufferBuilder sourceBuffer,
+    private RenderedBuffer buildMesh(
             int distanceChunks,
             int detailedRadiusChunks,
             int anchorX,
@@ -929,8 +884,8 @@ public final class CirrusCloudRenderer implements AutoCloseable {
             CirrusConfig.CloudStyle style,
             boolean shaderPackDistanceFade
     ) {
-        BufferBuilder bufferBuilder = new BufferBuilder(
-                sourceBuffer,
+        BufferBuilder bufferBuilder = meshBuilder;
+        bufferBuilder.begin(
                 VertexFormat.Mode.QUADS,
                 DefaultVertexFormat.POSITION_TEX_COLOR_NORMAL
         );
@@ -960,7 +915,7 @@ public final class CirrusCloudRenderer implements AutoCloseable {
         if (radius > detailedRadius) {
             addDistantCloudRing(builder, detailedRadius, radius, style, anchorX, anchorZ);
         }
-        return bufferBuilder.buildOrThrow();
+        return bufferBuilder.end();
     }
 
     private static void addDistantCloudRing(
@@ -1145,10 +1100,10 @@ public final class CirrusCloudRenderer implements AutoCloseable {
             float normalY,
             float normalZ
     ) {
-        builder.buffer.addVertex(x, y, z)
-                .setUv((sampleX + anchorX) * UV_SCALE, (sampleZ + anchorZ) * UV_SCALE)
-                .setColor(shade, shade, shade, builder.alpha(x, z))
-                .setNormal(normalX, normalY, normalZ);
+        builder.buffer.vertex(x, y, z)
+                .uv((sampleX + anchorX) * UV_SCALE, (sampleZ + anchorZ) * UV_SCALE)
+                .color(shade, shade, shade, builder.alpha(x, z))
+                .normal(normalX, normalY, normalZ).endVertex();
     }
 
     public void invalidate() {

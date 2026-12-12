@@ -1,16 +1,17 @@
-package com.jvn.cirrus.platform.neoforge;
+package com.jvn.cirrus.platform.forge;
 
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.world.level.GameRules;
 
 public final class CirrusTimeAccessImpl {
     private CirrusTimeAccessImpl() {
     }
 
     public static float dayTimeFraction(ClientLevel level) {
-        return level.getDayTimeFraction();
+        return 0.0F;
     }
 
     public static float dayTimePerTick(ClientLevel level) {
-        return level.getDayTimePerTick();
+        return level.getGameRules().getBoolean(GameRules.RULE_DAYLIGHT) ? 1.0F : 0.0F;
     }
 }
