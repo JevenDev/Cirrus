@@ -65,8 +65,10 @@ public abstract class LevelRendererCelestialMixin {
             slice = @Slice(
                     from = @At(
                             value = "INVOKE",
-                            target = "Lnet/minecraft/client/renderer/DimensionSpecialEffects;" +
-                                    "getSunriseColor(FF)[F"
+                            target = "Lcom/mojang/blaze3d/vertex/VertexBuffer;drawWithShader(" +
+                                    "Lorg/joml/Matrix4f;Lorg/joml/Matrix4f;" +
+                                    "Lnet/minecraft/client/renderer/ShaderInstance;)V",
+                            ordinal = 0
                     ),
                     to = @At(
                             value = "INVOKE",

@@ -2,7 +2,6 @@ package com.jvn.cirrus.mixin;
 
 import com.jvn.cirrus.client.CirrusSky;
 import com.jvn.cirrus.client.CirrusAuroraRenderer;
-import com.jvn.cirrus.client.CirrusSunMask;
 import com.jvn.cirrus.client.util.CirrusCelestialRenderState;
 import com.jvn.cirrus.client.CirrusCloudRenderer;
 import com.jvn.cirrus.client.CirrusCloudDimensions;
@@ -32,6 +31,7 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.world.level.Level;
 import org.joml.Matrix4f;
@@ -47,7 +47,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import java.util.function.Consumer;
 
 @Mixin(LevelRenderer.class)
-public abstract class LevelRendererCloudMixin implements CirrusSunMask {
+public abstract class LevelRendererCloudMixin {
     @Shadow private ClientLevel level;
     @Shadow private int ticks;
     @Unique private final CirrusCloudRenderer cirrus$cloudRenderer = new CirrusCloudRenderer();
@@ -327,14 +327,21 @@ public abstract class LevelRendererCloudMixin implements CirrusSunMask {
             )
     )
     private void cirrus$maskSunBehindClouds(RenderedBuffer mesh, Operation<Void> original) {
-        if (!CirrusCelestialRenderState.hasExternalSun()) {
-            cirrus$beginSunMask(mesh);
+        ShaderInstance previousShader = RenderSystem.getShader();
+        boolean masked = cirrus$beginSunMask(mesh);
+        try {
+            original.call(mesh);
+        } finally {
+            if (masked) {
+                cirrus$clearSunMask();
+                RenderSystem.depthMask(false);
+                RenderSystem.setShader(() -> previousShader);
+            }
         }
-        original.call(mesh);
     }
 
-    @Override
-    public boolean cirrus$beginSunMask(RenderedBuffer sunMesh) {
+    @Unique
+    private boolean cirrus$beginSunMask(RenderedBuffer sunMesh) {
         if (level == null
                 || CirrusShaderPackCompat.isShaderPackInUse()
                 || !CirrusCloudMode.isActive(Minecraft.getInstance().options)) {
@@ -357,50 +364,6 @@ public abstract class LevelRendererCloudMixin implements CirrusSunMask {
         RenderSystem.setShader(CirrusShaders::sunOcclusion);
         cirrus$sunMaskActive = true;
         return true;
-    }
-
-    @Override
-    public void cirrus$endSunMask() {
-        cirrus$clearSunMask();
-        RenderSystem.depthMask(false);
-    }
-
-    @Inject(
-            method = "renderSky",
-            at = @At(
-                    value = "INVOKE",
-                    target = "Lcom/mojang/blaze3d/systems/RenderSystem;setShaderTexture(ILnet/minecraft/resources/ResourceLocation;)V",
-                    ordinal = 1,
-                    shift = At.Shift.BEFORE
-            )
-    )
-    private void cirrus$restoreTransparentMoonAndStars(
-            PoseStack skyPose,
-            Matrix4f projectionMatrix,
-            float partialTick,
-            Camera camera,
-            boolean isFoggy,
-            Runnable skyFogSetup,
-            CallbackInfo ci
-    ) {
-        if (cirrus$sunMaskActive) {
-            cirrus$clearSunMask();
-            RenderSystem.depthMask(false);
-            RenderSystem.setShader(GameRenderer::getPositionTexShader);
-        }
-    }
-
-    @Inject(method = "renderSky", at = @At("TAIL"))
-    private void cirrus$clearSunCloudMask(
-            PoseStack skyPose,
-            Matrix4f projectionMatrix,
-            float partialTick,
-            Camera camera,
-            boolean isFoggy,
-            Runnable skyFogSetup,
-            CallbackInfo ci
-    ) {
-        cirrus$clearSunMask();
     }
 
     @Unique

@@ -3,6 +3,7 @@ package com.jvn.cirrus.client;
 import com.jvn.cirrus.client.compat.distanthorizons.DistantHorizonsCompat;
 import com.jvn.cirrus.client.compat.shaderpacks.CirrusShaderPackCompat;
 import com.jvn.cirrus.config.CirrusConfig;
+import dev.architectury.platform.Platform;
 import net.minecraft.client.Camera;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.DimensionSpecialEffects;
@@ -13,6 +14,7 @@ import net.minecraft.world.level.material.FogType;
 import org.joml.Vector3f;
 
 public final class CirrusSky {
+    private static final boolean CAELUM_LOADED = Platform.isModLoaded("caelum");
     private static final float CLOUD_CLIP_MARGIN = 96.0F;
 
     private CirrusSky() {
@@ -29,12 +31,12 @@ public final class CirrusSky {
     }
 
     public static boolean sunOrbitEnabled(ClientLevel level) {
-        return CirrusConfig.SUN_ANGLED_ORBIT.get() && enabled(level)
+        return !CAELUM_LOADED && CirrusConfig.SUN_ANGLED_ORBIT.get() && enabled(level)
                 && !CirrusShaderPackCompat.disables(CirrusConfig.DISABLE_SUN_ORBIT_WITH_SHADER_PACK);
     }
 
     public static boolean moonOrbitEnabled(ClientLevel level) {
-        return CirrusConfig.MOON_ANGLED_ORBIT.get() && enabled(level)
+        return !CAELUM_LOADED && CirrusConfig.MOON_ANGLED_ORBIT.get() && enabled(level)
                 && !CirrusShaderPackCompat.disables(CirrusConfig.DISABLE_MOON_ORBIT_WITH_SHADER_PACK);
     }
 

@@ -4,8 +4,6 @@
   "compatibilityLevel": "JAVA_17",
   "client": [
     "compat.distanthorizons.LodRendererMixin",
-    "compat.caelum.CelestialRendererMixin",
-    "compat.caelum.ClientSkyUtilsAccessor",
     "compat.polytone.DimensionEffectsManagerMixin",
     "compat.polytone.PostShaderRendererMixin",
     "compat.polytone.ProgramMixin",
