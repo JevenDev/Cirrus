@@ -11,6 +11,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class ClientLevelMixin {
     @Inject(method = "setDayTime", at = @At("TAIL"))
     private void cirrus$acceptServerTimeUpdate(long dayTime, CallbackInfo ci) {
-        CirrusTimeTransition.acceptServerTimeUpdate((ClientLevel)(Object)this, dayTime);
+        ClientLevel level = (ClientLevel)(Object)this;
+        // negative packet times freeze daylight and have already been decoded by vanilla
+        CirrusTimeTransition.acceptServerTimeUpdate(level, level.getLevelData().getDayTime());
     }
 }
