@@ -13,6 +13,7 @@ import java.util.function.Consumer;
 public final class CirrusShaders {
     private static ShaderInstance clouds;
     private static ShaderInstance cloudMask;
+    private static ShaderInstance celestial;
     private static ShaderInstance sunOcclusion;
     private static ShaderInstance aurora;
     private static ShaderInstance milkyWay;
@@ -34,6 +35,11 @@ public final class CirrusShaders {
                 Cirrus.id("cirrus_cloud_mask"),
                 DefaultVertexFormat.POSITION_TEX_COLOR_NORMAL,
                 shader -> cloudMask = shader
+        );
+        context.register(
+                Cirrus.id("cirrus_celestial"),
+                DefaultVertexFormat.POSITION_TEX,
+                shader -> celestial = shader
         );
         context.register(
                 Cirrus.id("cirrus_sun_occlusion"),
@@ -78,6 +84,10 @@ public final class CirrusShaders {
 
     public static ShaderInstance cloudMask() {
         return Objects.requireNonNull(cloudMask, "Cirrus cloud mask shader has not finished loading");
+    }
+
+    public static ShaderInstance celestial() {
+        return Objects.requireNonNull(celestial, "Cirrus celestial shader has not finished loading");
     }
 
     public static ShaderInstance sunOcclusion() {

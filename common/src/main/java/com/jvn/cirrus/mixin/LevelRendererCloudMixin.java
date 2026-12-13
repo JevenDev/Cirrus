@@ -42,9 +42,11 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyArg;
 import org.spongepowered.asm.mixin.injection.Redirect;
+import org.spongepowered.asm.mixin.injection.Slice;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import java.util.function.Consumer;
+import java.util.function.Supplier;
 
 @Mixin(LevelRenderer.class)
 public abstract class LevelRendererCloudMixin {
@@ -315,6 +317,29 @@ public abstract class LevelRendererCloudMixin {
             cirrus$lightningSkyRenderer.render(level, skyPose.last().pose(), projectionMatrix, partialTick, camera);
             cirrus$auroraRenderer.render(level, skyPose.last().pose(), projectionMatrix, partialTick, ticks, camera);
         }
+    }
+
+    @ModifyArg(
+            method = "renderSky",
+            slice = @Slice(from = @At(
+                    value = "INVOKE",
+                    target = "Lcom/mojang/blaze3d/systems/RenderSystem;blendFuncSeparate(" +
+                            "Lcom/mojang/blaze3d/platform/GlStateManager$SourceFactor;" +
+                            "Lcom/mojang/blaze3d/platform/GlStateManager$DestFactor;" +
+                            "Lcom/mojang/blaze3d/platform/GlStateManager$SourceFactor;" +
+                            "Lcom/mojang/blaze3d/platform/GlStateManager$DestFactor;)V"
+            )),
+            at = @At(
+                    value = "INVOKE",
+                    target = "Lcom/mojang/blaze3d/systems/RenderSystem;setShader(Ljava/util/function/Supplier;)V"
+            )
+    )
+    private Supplier<ShaderInstance> cirrus$useAdditiveCelestialShader(Supplier<ShaderInstance> shader) {
+        if (CirrusShaderPackCompat.isShaderPackInUse()) {
+            return shader;
+        }
+        // 1.20.1 shaders can overwrite the sky blend state when applied
+        return CirrusShaders::celestial;
     }
 
     @WrapOperation(
