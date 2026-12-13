@@ -201,13 +201,15 @@ public final class CirrusEndSkyRenderer implements AutoCloseable {
                 if (beamBuffer == null) {
                     beamBuffer = CirrusEndGlassMesh.createBeams(DOME_RADIUS);
                 }
-                CirrusShaderUniforms.setUniform(shader, "CirrusEndBeamPass", 1.0F);
+                ShaderInstance beamShader = CirrusShaders.endBeam();
+                configureSky(beamShader, ticks);
+                CirrusShaderUniforms.setUniform(beamShader, "CirrusEndVeil", opacity);
+                CirrusShaderUniforms.setUniform(beamShader, "CirrusEndBeamPass", 1.0F);
                 RenderSystem.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE);
                 beamBuffer.bind();
-                beamBuffer.drawWithShader(modelViewMatrix, projectionMatrix, shader);
+                beamBuffer.drawWithShader(modelViewMatrix, projectionMatrix, beamShader);
             }
         } finally {
-            CirrusShaderUniforms.setUniform(shader, "CirrusEndBeamPass", 0.0F);
             RenderSystem.defaultBlendFunc();
             RenderSystem.enableCull();
         }

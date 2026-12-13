@@ -20,6 +20,7 @@ public final class CirrusShaders {
     private static ShaderInstance stars;
     private static ShaderInstance endSky;
     private static ShaderInstance endGlass;
+    private static ShaderInstance endBeam;
     private static ShaderInstance lightningSky;
 
     private CirrusShaders() {
@@ -72,6 +73,11 @@ public final class CirrusShaders {
                 shader -> endGlass = shader
         );
         context.register(
+                Cirrus.id("cirrus_end_beam"),
+                DefaultVertexFormat.POSITION_TEX_COLOR_NORMAL,
+                shader -> endBeam = shader
+        );
+        context.register(
                 Cirrus.id("cirrus_lightning_sky"),
                 DefaultVertexFormat.POSITION,
                 shader -> lightningSky = shader
@@ -112,6 +118,10 @@ public final class CirrusShaders {
 
     public static ShaderInstance endGlass() {
         return Objects.requireNonNull(endGlass, "Cirrus End glass shader has not finished loading");
+    }
+
+    public static ShaderInstance endBeam() {
+        return Objects.requireNonNull(endBeam, "Cirrus End beam shader has not finished loading");
     }
 
     public static ShaderInstance lightningSky() {
