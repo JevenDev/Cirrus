@@ -104,7 +104,8 @@ void main() {
             * milkyWaySample.a
             * CIRRUS_LUMINOSITY_RANGE;
 
-    float horizonFade = smoothstep(-0.22, 0.015, viewDirection.y);
+    // fade the band out before it reaches the horizon
+    float horizonFade = smoothstep(0.0, 0.12, viewDirection.y);
     float milkyWayAlpha = clamp(
         luminosity * horizonFade * CirrusMilkyWayIntensity * 1.18,
         0.0,
