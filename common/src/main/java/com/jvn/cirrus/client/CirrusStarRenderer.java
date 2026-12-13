@@ -8,6 +8,7 @@ import com.jvn.cirrus.config.CirrusConfig;
 import com.jvn.cirrus.client.util.CirrusCelestialTransform;
 import com.jvn.cirrus.client.util.CirrusColors;
 import com.jvn.cirrus.client.util.CirrusShaderUniforms;
+import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.shaders.Uniform;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
@@ -126,6 +127,14 @@ public final class CirrusStarRenderer implements AutoCloseable {
 
         float[] previousColor = RenderSystem.getShaderColor();
         int previousTexture = RenderSystem.getShaderTexture(0);
+        // vanilla stars can reset the blend factors before the shooting star pass
+        RenderSystem.enableBlend();
+        RenderSystem.blendFuncSeparate(
+                GlStateManager.SourceFactor.SRC_ALPHA,
+                GlStateManager.DestFactor.ONE,
+                GlStateManager.SourceFactor.ONE,
+                GlStateManager.DestFactor.ZERO
+        );
         RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
         RenderSystem.setShaderTexture(0, NORTH_STAR_TEXTURE);
         try {

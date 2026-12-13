@@ -1,4 +1,11 @@
 {
+  "blend": {
+    "func": "add",
+    "srcrgb": "srcalpha",
+    "dstrgb": "1",
+    "srcalpha": "1",
+    "dstalpha": "0"
+  },
   "vertex": "cirrus:cirrus_stars",
   "fragment": "cirrus:cirrus_stars",
   "samplers": [
