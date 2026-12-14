@@ -14,6 +14,7 @@ import com.jvn.cirrus.client.CirrusMilkyWayRenderer;
 import com.jvn.cirrus.client.CirrusLightningLocator;
 import com.jvn.cirrus.client.CirrusLightningSkyRenderer;
 import com.jvn.cirrus.client.CirrusPrecipitationCeiling;
+import com.jvn.cirrus.client.compat.betterclouds.BetterCloudsCompat;
 import com.jvn.cirrus.client.compat.distanthorizons.DistantHorizonsCompat;
 import com.jvn.cirrus.client.compat.shaderpacks.CirrusShaderPackCompat;
 import com.jvn.cirrus.client.CirrusShaders;
@@ -370,6 +371,10 @@ public abstract class LevelRendererCloudMixin {
         if (level == null
                 || CirrusShaderPackCompat.isShaderPackInUse()
                 || !CirrusCloudMode.isActive(Minecraft.getInstance().options)) {
+            return false;
+        }
+        // the sun mask can black out the scene when Better Clouds owns the cloud pass
+        if (BetterCloudsCompat.rendersClouds(level)) {
             return false;
         }
         boolean maskRendered = cirrus$cloudRenderer.renderSunMask(
